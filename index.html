@@ -1,0 +1,343 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Calorie & Protein Tracker</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;800;900&display=swap" rel="stylesheet">
+<style>
+/* VOICE: plain, fast, factual — a tool used several times a day.
+   IDEA: the page behaves like a Nutrition Facts panel for your own day.
+   PICTURE: the label itself — heavy black rules, big totals, a calorie bar and a protein scale with the target band.
+   COLOUR and TYPE: white and black like a printed label; teal for in range, amber for below, red for over. Archivo 900 + Archivo.
+   LAYOUT: one centred column at every width: label, then Log a food, then Logged today. */
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#111214);--ink:light-dark(#0b0b0b,#f2f2ef);--mute:light-dark(#575757,#a9a9a4);
+--soft:light-dark(#efefeb,#24262a);--field:light-dark(#ffffff,#1a1c1f);--edge:light-dark(#c9c9c4,#3a3d42);
+--ok:light-dark(#0b7a68,#3cc9ad);--low:light-dark(#a35a00,#f0a23b);--over:light-dark(#c8231a,#ff6b5e)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Archivo,"Helvetica Neue",Arial,sans-serif;overflow-x:clip}
+.top{max-width:760px;margin:0 auto;padding:clamp(20px,3vw,40px) max(4vw,16px) 8px;display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:4px 16px}
+h1{font-weight:900;font-size:clamp(30px,4.4vw,44px);line-height:1.05;margin:0;letter-spacing:-.01em;text-wrap:balance}
+.date{margin:0;color:var(--mute);font-weight:500}
+.wrap{max-width:760px;margin:0 auto;padding:12px max(4vw,16px) 96px;display:grid;grid-template-columns:minmax(0,1fr);gap:32px}
+.label{padding:14px 0 16px;background:var(--bg)}
+.lh{font-weight:900;font-size:32px;line-height:1.05;margin:0 0 4px}
+.rule{border-top:4px solid var(--ink);margin:10px 0 12px}.rule.mid{border-top-width:2px}.rule.hair{border-top-width:1px;margin:12px 0}
+.row{display:flex;align-items:baseline;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.row .k{font-weight:900;font-size:20px}
+.num{font-weight:900;font-size:clamp(30px,5vw,36px);line-height:1;font-variant-numeric:tabular-nums;white-space:nowrap}
+.num small{font-size:15px;font-weight:600;color:var(--mute);margin-left:6px}
+.stat{margin:6px 0 10px;font-weight:600;font-size:17px;min-height:1.5em}
+.stat.over{color:var(--over)}.stat.low{color:var(--low)}.stat.ok{color:var(--ok)}
+.bar{height:16px;background:var(--soft);position:relative;overflow:hidden}
+.bar i{position:absolute;inset:0 auto 0 0;background:var(--ink);transition:width .35s ease}
+.bar.over i{background:repeating-linear-gradient(135deg,var(--over) 0 8px,color-mix(in srgb,var(--over) 78%,var(--bg)) 8px 16px)}
+.scale{position:relative;height:28px;background:var(--soft);margin-top:4px}
+.band{position:absolute;top:0;bottom:0;background:color-mix(in srgb,var(--ok) 30%,transparent);border-inline:2px solid var(--ok)}
+.pfill{position:absolute;left:0;top:9px;height:10px;background:var(--ink);transition:width .35s ease}
+.mark{position:absolute;top:-5px;bottom:-5px;width:4px;margin-left:-2px;background:var(--low);transition:left .35s ease}
+.pfill.over{background:var(--over)}
+.ticks{position:relative;height:22px;font-size:13px;color:var(--mute);font-variant-numeric:tabular-nums}
+.ticks span{position:absolute;top:4px;white-space:nowrap}
+.legend{font-size:13px;color:var(--mute);margin:2px 0 0}
+.targets{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.targets h3{grid-column:1/-1;margin:0;font-size:17px;font-weight:800}
+label{display:block;font-size:14px;font-weight:600;margin-bottom:4px}
+input{width:100%;font:500 16px/1.2 inherit;font-family:inherit;color:var(--ink);background:var(--field);border:1.5px solid var(--edge);border-radius:6px;padding:0 12px;height:48px;font-variant-numeric:tabular-nums}
+input:focus-visible,button:focus-visible{outline:3px solid color-mix(in srgb,var(--ok) 70%,transparent);outline-offset:2px;border-color:var(--ink)}
+input[aria-invalid=true]{border-color:var(--over)}
+.err{color:var(--over);font-size:14px;font-weight:600;margin:6px 0 0;min-height:0}
+.err:empty{display:none}
+.unit{position:relative}.unit input{padding-right:44px}.unit b{position:absolute;right:12px;top:50%;transform:translateY(-50%);font-weight:500;font-size:14px;color:var(--mute);pointer-events:none}
+.card h2{font-weight:900;font-size:26px;line-height:1.1;margin:0;padding-bottom:8px;border-bottom:3px solid var(--ink);display:flex;justify-content:space-between;align-items:end;gap:12px;flex-wrap:wrap}
+.card+.card{margin-top:32px}
+.add{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:14px}
+.add .full{grid-column:1/-1}
+button{font:800 16px/1 inherit;font-family:inherit;min-height:48px;border-radius:6px;cursor:pointer;padding:0 18px;border:2px solid var(--ink);background:var(--ink);color:var(--bg)}
+button:hover{filter:brightness(1.15)}
+button.ghost{background:transparent;color:var(--ink);min-height:44px;font-size:15px;font-weight:700}
+button.ghost.armed{border-color:var(--over);color:var(--over)}
+button:disabled{opacity:.4;cursor:not-allowed;filter:none}
+.hint{font-size:13px;color:var(--mute);margin:0;align-self:center}
+.notice{background:color-mix(in srgb,var(--low) 14%,transparent);border-left:4px solid var(--low);padding:10px 12px;margin:12px 0 0;font-size:15px}
+.notice:empty{display:none}
+ul{list-style:none;margin:0;padding:0}
+li{display:grid;grid-template-columns:minmax(0,1fr) auto auto 44px;align-items:center;gap:4px 14px;padding:10px 0;border-bottom:1px solid var(--edge)}
+li .nm{font-weight:700;overflow-wrap:anywhere}li .tm{display:block;font-size:13px;color:var(--mute);font-weight:400}
+li .v{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap;font-weight:600}
+li .v small{display:block;font-size:13px;color:var(--mute);font-weight:400}
+li button{min-height:44px;width:44px;padding:0;background:transparent;color:var(--mute);border:1.5px solid var(--edge);font-size:20px;line-height:1}
+li button:hover{color:var(--over);border-color:var(--over);filter:none}
+li.new{animation:flash 1s ease}
+@keyframes flash{from{background:color-mix(in srgb,var(--ok) 22%,transparent)}to{background:transparent}}
+.tot{display:flex;flex-wrap:wrap;gap:4px 28px;padding:12px 0;font-weight:800;font-variant-numeric:tabular-nums}
+.tot span{white-space:nowrap}
+.empty{color:var(--mute);padding:22px 0 8px;margin:0}
+.foot{font-size:13px;color:var(--mute);margin-top:16px}
+.toast{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 96px);transform:translate(-50%,24px);opacity:0;visibility:hidden;background:var(--ink);color:var(--bg);padding:6px 6px 6px 16px;border-radius:8px;display:flex;align-items:center;gap:12px;max-width:calc(100vw - 32px);transition:transform .25s ease,opacity .25s ease,visibility .25s;z-index:9}
+.toast.on{transform:translate(-50%,0);opacity:1;visibility:visible}
+.fab{position:fixed;right:max(20px,env(safe-area-inset-right));bottom:max(20px,env(safe-area-inset-bottom));height:56px;min-height:56px;padding:0 22px 0 16px;border:0;border-radius:28px;display:inline-flex;align-items:center;gap:10px;font-size:17px;font-weight:800;white-space:nowrap;background:var(--ok);color:light-dark(#fff,#0b0b0b);box-shadow:0 6px 18px rgba(0,0,0,.3);z-index:8}
+.fab svg{width:24px;height:24px;flex:none}
+dialog.modal{border:0;padding:0;border-radius:12px;background:var(--bg);color:var(--ink);width:min(480px,calc(100vw - 24px));max-height:calc(100dvh - 24px);overflow:auto;box-shadow:0 24px 70px rgba(0,0,0,.45)}
+dialog.modal[open]{animation:pop .22s ease-out}
+dialog.modal[open]::backdrop{background:radial-gradient(ellipse 60% 55% at 50% 50%,rgba(0,0,0,.12) 0%,rgba(0,0,0,.55) 55%,rgba(0,0,0,.82) 100%);-webkit-backdrop-filter:blur(8px) saturate(.85);backdrop-filter:blur(8px) saturate(.85);animation:fade .25s ease-out}
+dialog.modal{box-shadow:0 0 0 1px light-dark(rgba(0,0,0,.12),rgba(255,255,255,.18)),0 0 90px 10px rgba(255,255,255,.22),0 24px 70px rgba(0,0,0,.5)}
+@keyframes pop{from{opacity:0;transform:translateY(10px) scale(.97)}to{opacity:1;transform:none}}
+@keyframes fade{from{opacity:0}to{opacity:1}}
+@media(prefers-reduced-motion:reduce){dialog.modal[open],dialog.modal[open]::backdrop{animation:none}}
+dialog.modal .card{padding:20px}
+.x{width:44px;padding:0;font-size:26px;line-height:1}
+.toast button{background:var(--bg);color:var(--ink);border-color:var(--bg);min-height:40px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+@media(max-width:600px){.lh{font-size:28px}li{grid-template-columns:minmax(0,1fr) auto auto 44px;gap:4px 10px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<header class="top">
+  <h1>Calorie &amp; protein tracker</h1>
+  <p class="date" id="today"></p>
+</header>
+
+<main class="wrap">
+  <section class="label" aria-labelledby="factsH">
+    <h2 class="lh" id="factsH">Daily facts</h2>
+    <div class="rule"></div>
+
+    <div class="row"><span class="k">Calories</span>
+      <span class="num"><span id="calNow">0</span><small id="calOf">/ 2,000 cal</small></span></div>
+    <p class="stat" id="calStat" aria-live="polite"></p>
+    <div class="bar" id="calBar" role="progressbar" aria-label="Calories used of daily limit" aria-valuemin="0"><i id="calFill" style="width:0"></i></div>
+
+    <div class="rule mid"></div>
+
+    <div class="row"><span class="k">Protein</span>
+      <span class="num"><span id="proNow">0g</span><small id="proOf">/ 120–160g</small></span></div>
+    <p class="stat" id="proStat" aria-live="polite"></p>
+    <div class="scale" aria-hidden="true"><div class="band" id="band"></div><div class="pfill" id="pFill"></div><div class="mark" id="mark"></div></div>
+    <div class="ticks" id="ticks" aria-hidden="true"></div>
+    <p class="legend">Shaded zone is your target range. The orange line is where you are now.</p>
+
+    <div class="rule"></div>
+
+    <form class="targets" id="tgt" novalidate>
+      <h3>Daily targets</h3>
+      <div><label for="tLimit">Calorie limit</label><div class="unit"><input id="tLimit" type="number" inputmode="numeric" min="0" step="1"><b>cal</b></div></div>
+      <div><label for="tMin">Protein min</label><div class="unit"><input id="tMin" type="number" inputmode="decimal" min="0" step="any"><b>g</b></div></div>
+      <div><label for="tMax">Protein max</label><div class="unit"><input id="tMax" type="number" inputmode="decimal" min="0" step="any"><b>g</b></div></div>
+    </form>
+    <p class="err" id="tErr" role="alert"></p>
+  </section>
+
+  <div>
+    <dialog class="modal" id="dlg" aria-labelledby="addH"><div class="card">
+      <h2 id="addH"><span>Log a food</span><button class="ghost x" id="dlgClose" type="button" aria-label="Close">×</button></h2>
+      <form class="add" id="add" novalidate autocomplete="off">
+        <div class="full"><label for="fName">Food name</label><input id="fName" type="text" maxlength="80" placeholder="e.g. Greek yogurt" enterkeyhint="next"></div>
+        <div><label for="fCal">Calories</label><div class="unit"><input id="fCal" type="number" inputmode="numeric" min="0" step="any" placeholder="0" enterkeyhint="next"><b>cal</b></div></div>
+        <div><label for="fPro">Protein</label><div class="unit"><input id="fPro" type="number" inputmode="decimal" min="0" step="any" placeholder="0" enterkeyhint="done"><b>g</b></div></div>
+        <p class="err full" id="fErr" role="alert"></p>
+        <button class="full" type="submit">Add food</button>
+        <p class="hint full">Press Enter in any field to add.</p>
+      </form>
+    </div></dialog>
+
+    <section class="card" aria-labelledby="logH">
+      <h2 id="logH"><span>Logged today <span id="count" style="color:var(--mute);font-weight:600;font-size:18px"></span></span>
+        <button class="ghost" id="reset" type="button">Reset day</button></h2>
+      <p class="notice" id="stale"></p>
+      <ul id="list"></ul>
+      <div class="tot" id="tot"></div>
+      <p class="empty" id="empty">Nothing logged yet. Tap Log Food to add your first food and the totals update straight away.</p>
+      <p class="foot" id="foot">Targets and today's log are saved in this browser, so a refresh or reopening the page keeps them.</p>
+    </section>
+  </div>
+</main>
+
+<button class="fab" id="fab" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M12 4v16M4 12h16"/></svg><span>Log Food</span></button>
+<div class="toast" id="toast" role="status" aria-live="polite"><span id="toastMsg"></span><button type="button" id="undo">Undo</button></div>
+
+<script>
+{
+const K = 'calorie-protein-tracker.v1';
+const $ = id => document.getElementById(id);
+const dayKey = (d = new Date()) => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+const nonNeg = v => typeof v === 'number' && isFinite(v) && v >= 0;
+let S = { limit: 2000, pmin: 120, pmax: 160, log: [], day: dayKey() };
+let storeOK = true;
+
+try {
+  const r = JSON.parse(localStorage.getItem(K));
+  if (r && typeof r === 'object') {
+    if (nonNeg(r.limit)) S.limit = r.limit;
+    if (nonNeg(r.pmin) && nonNeg(r.pmax) && r.pmin <= r.pmax) { S.pmin = r.pmin; S.pmax = r.pmax; }
+    if (Array.isArray(r.log)) S.log = r.log.filter(x => x && typeof x.name === 'string' && nonNeg(x.cal) && nonNeg(x.pro));
+    if (typeof r.day === 'string') S.day = r.day;
+  }
+} catch (e) { storeOK = false; }
+
+const save = () => { try { localStorage.setItem(K, JSON.stringify(S)); } catch (e) { storeOK = false; } };
+const r1 = n => Math.round(n * 10) / 10;
+const fc = n => Math.round(n).toLocaleString();
+const fg = n => r1(n).toLocaleString(undefined, { maximumFractionDigits: 1 }) + 'g';
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const sum = k => S.log.reduce((a, x) => a + x[k], 0);
+const prettyDay = k => { const [y, m, d] = k.split('-').map(Number); return new Date(y, m - 1, d).toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' }); };
+let lastAdded = null;
+
+function render() {
+  $('today').textContent = new Date().toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' });
+
+  // Calories
+  const cal = sum('cal'), lim = S.limit;
+  $('calNow').textContent = fc(cal);
+  $('calOf').textContent = '/ ' + fc(lim) + ' cal';
+  const diff = lim - cal, cs = $('calStat');
+  if (Math.round(diff) > 0) { cs.textContent = fc(diff) + ' cal remaining'; cs.className = 'stat'; }
+  else if (Math.round(diff) === 0) { cs.textContent = cal > 0 ? 'Right at your limit' : 'Set a calorie limit above 0'; cs.className = 'stat ok'; }
+  else { cs.textContent = fc(-diff) + ' cal over limit'; cs.className = 'stat over'; }
+  const pct = lim > 0 ? Math.min(cal / lim, 1) * 100 : (cal > 0 ? 100 : 0);
+  $('calFill').style.width = pct + '%';
+  const bar = $('calBar');
+  bar.classList.toggle('over', Math.round(diff) < 0);
+  bar.setAttribute('aria-valuemax', Math.round(lim)); bar.setAttribute('aria-valuenow', Math.round(Math.min(cal, lim)));
+  bar.setAttribute('aria-valuetext', fc(cal) + ' of ' + fc(lim) + ' calories');
+
+  // Protein
+  const p = r1(sum('pro')), mn = S.pmin, mx = S.pmax;
+  $('proNow').textContent = fg(p);
+  $('proOf').textContent = '/ ' + (mn === mx ? fg(mn) : r1(mn).toLocaleString() + '–' + fg(mx));
+  const ps = $('proStat');
+  let state;
+  if (p < mn) { state = 'low'; ps.textContent = 'Below range · ' + fg(mn - p) + ' to reach your minimum'; }
+  else if (p <= mx) { state = 'ok'; ps.textContent = 'In range · ' + (mx - p > 0 ? fg(mx - p) + ' of room before your max' : 'right at your max'); }
+  else { state = 'over'; ps.textContent = 'Above range · ' + fg(p - mx) + ' over your max'; }
+  ps.className = 'stat ' + state;
+  const top = Math.max(mx * 1.25, p * 1.08, 10), at = v => Math.min(v / top * 100, 100);
+  const band = $('band'); band.style.left = at(mn) + '%'; band.style.width = Math.max(at(mx) - at(mn), 0.6) + '%';
+  $('pFill').style.width = at(p) + '%'; $('pFill').classList.toggle('over', state === 'over');
+  $('mark').style.left = at(p) + '%'; $('mark').classList.toggle('over', state === 'over');
+  const t = [];
+  if (at(mn) > 12) t.push('<span style="left:0">0g</span>');
+  t.push('<span style="left:' + at(mn) + '%;transform:translateX(' + (mn === mx ? '-50%' : '-100%') + ');padding-right:4px">' + esc(fg(mn)) + '</span>');
+  if (mn !== mx) t.push('<span style="left:' + at(mx) + '%;padding-left:4px">' + esc(fg(mx)) + '</span>');
+  $('ticks').innerHTML = t.join('');
+
+  // Log
+  const n = S.log.length;
+  $('count').textContent = n ? '(' + n + ')' : '';
+  $('empty').hidden = n > 0;
+  $('tot').hidden = n === 0;
+  $('reset').disabled = n === 0;
+  $('list').innerHTML = S.log.map((x, i) => ({ x, i })).reverse().map(({ x, i }) =>
+    '<li data-i="' + i + '"' + (x.id === lastAdded ? ' class="new"' : '') + '><span class="nm">' + esc(x.name) +
+    '<span class="tm">' + esc(new Date(x.t).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' })) + '</span></span>' +
+    '<span class="v">' + esc(fc(x.cal)) + '<small>cal</small></span><span class="v">' + esc(fg(x.pro)) + '<small>protein</small></span>' +
+    '<button type="button" class="rm" aria-label="Remove ' + esc(x.name) + '" title="Remove">×</button></li>').join('');
+  const gm = r1(p);
+  $('tot').innerHTML = '<span>Calories: ' + esc(fc(cal)) + (Math.round(cal) === 1 ? ' calorie' : ' calories') + '</span><span>Protein: ' + esc(gm.toLocaleString(undefined, { maximumFractionDigits: 1 })) + (gm === 1 ? ' gram' : ' grams') + '</span>';
+  lastAdded = null;
+
+  $('stale').textContent = n && S.day !== dayKey() ? 'These entries were started on ' + prettyDay(S.day) + '. Use Reset day to start today fresh.' : '';
+  if (!storeOK) $('foot').textContent = 'This browser is blocking storage, so your log lasts only until the page closes.';
+}
+
+// Targets
+const tIn = { limit: $('tLimit'), pmin: $('tMin'), pmax: $('tMax') };
+const fillTargets = () => { tIn.limit.value = S.limit; tIn.pmin.value = S.pmin; tIn.pmax.value = S.pmax; };
+function onTargets() {
+  const v = {}, bad = [];
+  for (const k in tIn) {
+    const raw = tIn[k].value.trim(), num = Number(raw);
+    v[k] = num;
+    const ok = raw !== '' && nonNeg(num);
+    tIn[k].setAttribute('aria-invalid', String(!ok));
+    if (!ok) bad.push(k);
+  }
+  let msg = '';
+  if (bad.length) msg = 'Targets need a number of 0 or more.';
+  else if (v.pmin > v.pmax) { msg = 'Protein min can’t be higher than protein max.'; tIn.pmin.setAttribute('aria-invalid', 'true'); tIn.pmax.setAttribute('aria-invalid', 'true'); }
+  $('tErr').textContent = msg ? msg + ' Your last valid targets are still in use.' : '';
+  if (msg) return;
+  S.limit = v.limit; S.pmin = v.pmin; S.pmax = v.pmax;
+  save(); render();
+}
+for (const k in tIn) tIn[k].addEventListener('input', onTargets);
+$('tgt').addEventListener('submit', e => { e.preventDefault(); onTargets(); });
+
+// Add food (modal)
+const fN = $('fName'), fC = $('fCal'), fP = $('fPro'), dlg = $('dlg');
+const resetForm = () => { $('add').reset(); $('fErr').textContent = ''; [fN, fC, fP].forEach(el => el.removeAttribute('aria-invalid')); };
+const openDlg = () => { if (dlg.open) return; dlg.showModal ? dlg.showModal() : dlg.setAttribute('open', ''); fN.focus(); };
+const closeDlg = () => { if (dlg.open) { dlg.close ? dlg.close() : dlg.removeAttribute('open'); } resetForm(); };
+dlg.addEventListener('close', resetForm);
+dlg.addEventListener('click', e => { if (e.target === dlg) closeDlg(); });
+$('dlgClose').addEventListener('click', closeDlg);
+$('add').addEventListener('submit', e => {
+  e.preventDefault();
+  const name = fN.value.trim(), cRaw = fC.value.trim(), pRaw = fP.value.trim();
+  const c = Number(cRaw), pr = Number(pRaw);
+  const errs = [];
+  const chk = (el, ok, m) => { el.setAttribute('aria-invalid', String(!ok)); if (!ok) errs.push([el, m]); };
+  chk(fN, name !== '', 'Enter a food name.');
+  chk(fC, cRaw !== '' && nonNeg(c), 'Calories must be 0 or more.');
+  chk(fP, pRaw !== '' && nonNeg(pr), 'Protein must be 0g or more.');
+  if (errs.length) { $('fErr').textContent = errs.map(x => x[1]).join(' '); errs[0][0].focus(); return; }
+  $('fErr').textContent = '';
+  if (!S.log.length) S.day = dayKey();
+  const id = Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+  S.log.push({ id, name, cal: c, pro: r1(pr), t: Date.now() });
+  lastAdded = id;
+  save(); render();
+  closeDlg();
+  toast('Added ' + name, () => { const i = S.log.findIndex(x => x.id === id); if (i > -1) S.log.splice(i, 1); });
+  $('fab').focus();
+});
+[fN, fC, fP].forEach(el => el.addEventListener('input', () => { if (el.getAttribute('aria-invalid') === 'true') el.removeAttribute('aria-invalid'); }));
+
+// Toast with undo
+let toastTimer, undoFn = null;
+function toast(msg, fn) {
+  $('toastMsg').textContent = msg; undoFn = fn;
+  $('toast').classList.add('on');
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => { $('toast').classList.remove('on'); undoFn = null; }, 6000);
+}
+$('undo').addEventListener('click', () => { if (undoFn) { undoFn(); undoFn = null; save(); render(); } $('toast').classList.remove('on'); });
+
+// Remove
+$('list').addEventListener('click', e => {
+  const b = e.target.closest('.rm'); if (!b) return;
+  const i = Number(b.closest('li').dataset.i), item = S.log[i]; if (!item) return;
+  S.log.splice(i, 1); save(); render();
+  toast('Removed ' + item.name, () => S.log.splice(Math.min(i, S.log.length), 0, item));
+  const next = document.querySelector('#list .rm'); (next || $('fab')).focus();
+});
+
+// Reset day (tap twice to confirm)
+const rb = $('reset'); let armTimer;
+const disarm = () => { rb.classList.remove('armed'); rb.textContent = 'Reset day'; };
+rb.addEventListener('click', () => {
+  if (!rb.classList.contains('armed')) {
+    rb.classList.add('armed'); rb.textContent = 'Tap again to clear ' + S.log.length;
+    clearTimeout(armTimer); armTimer = setTimeout(disarm, 4000); return;
+  }
+  clearTimeout(armTimer); disarm();
+  const prev = S.log, prevDay = S.day;
+  S.log = []; S.day = dayKey(); save(); render();
+  toast('Day reset · targets kept', () => { S.log = prev; S.day = prevDay; });
+  $('fab').focus();
+});
+
+// Floating add button opens the Log a food modal
+$('fab').addEventListener('click', openDlg);
+
+document.addEventListener('visibilitychange', () => { if (!document.hidden) render(); });
+fillTargets(); render();
+}
+</script>
+</body>
+</html>
