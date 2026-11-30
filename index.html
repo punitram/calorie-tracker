@@ -47,7 +47,7 @@ h1{font-weight:900;font-size:clamp(30px,4.4vw,44px);line-height:1.05;margin:0;le
 .targets{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
 .targets h3{grid-column:1/-1;margin:0;font-size:17px;font-weight:800}
 label{display:block;font-size:14px;font-weight:600;margin-bottom:4px}
-input{width:100%;font:500 16px/1.2 inherit;font-family:inherit;color:var(--ink);background:var(--field);border:1.5px solid var(--edge);border-radius:6px;padding:0 12px;height:48px;font-variant-numeric:tabular-nums}
+input{width:100%;font-family:inherit;font-size:16px;font-weight:500;line-height:1.2;-webkit-text-size-adjust:100%;color:var(--ink);background:var(--field);border:1.5px solid var(--edge);border-radius:6px;padding:0 12px;height:48px;font-variant-numeric:tabular-nums}
 input:focus-visible,button:focus-visible{outline:3px solid color-mix(in srgb,var(--ok) 70%,transparent);outline-offset:2px;border-color:var(--ink)}
 input[aria-invalid=true]{border-color:var(--over)}
 .err{color:var(--over);font-size:14px;font-weight:600;margin:6px 0 0;min-height:0}
@@ -57,7 +57,7 @@ input[aria-invalid=true]{border-color:var(--over)}
 .card+.card{margin-top:32px}
 .add{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:14px}
 .add .full{grid-column:1/-1}
-button{font:800 16px/1 inherit;font-family:inherit;min-height:48px;border-radius:6px;cursor:pointer;padding:0 18px;border:2px solid var(--ink);background:var(--ink);color:var(--bg)}
+button{font-family:inherit;font-size:16px;font-weight:800;line-height:1;min-height:48px;border-radius:6px;cursor:pointer;padding:0 18px;border:2px solid var(--ink);background:var(--ink);color:var(--bg)}
 button:hover{filter:brightness(1.15)}
 button.ghost{background:transparent;color:var(--ink);min-height:44px;font-size:15px;font-weight:700}
 button.ghost.armed{border-color:var(--over);color:var(--over)}
