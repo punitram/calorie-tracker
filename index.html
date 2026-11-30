@@ -170,17 +170,28 @@ const nonNeg = v => typeof v === 'number' && isFinite(v) && v >= 0;
 let S = { limit: 2000, pmin: 120, pmax: 160, log: [], day: dayKey() };
 let storeOK = true;
 
-try {
-  const r = JSON.parse(localStorage.getItem(K));
+let hadLocal = false, dirty = false;
+const apply = r => {
   if (r && typeof r === 'object') {
     if (nonNeg(r.limit)) S.limit = r.limit;
     if (nonNeg(r.pmin) && nonNeg(r.pmax) && r.pmin <= r.pmax) { S.pmin = r.pmin; S.pmax = r.pmax; }
     if (Array.isArray(r.log)) S.log = r.log.filter(x => x && typeof x.name === 'string' && nonNeg(x.cal) && nonNeg(x.pro));
     if (typeof r.day === 'string') S.day = r.day;
   }
-} catch (e) { storeOK = false; }
+};
+try { const raw = localStorage.getItem(K); if (raw) { hadLocal = true; apply(JSON.parse(raw)); } } catch (e) { storeOK = false; }
 
-const save = () => { try { localStorage.setItem(K, JSON.stringify(S)); } catch (e) { storeOK = false; } };
+// Second copy in IndexedDB, used only if localStorage comes back empty (iOS can clear one and keep the other)
+const idb = () => new Promise((res, rej) => { try { const q = indexedDB.open('cpt', 1); q.onupgradeneeded = () => q.result.createObjectStore('kv'); q.onsuccess = () => res(q.result); q.onerror = () => rej(q.error); } catch (e) { rej(e); } });
+const idbGet = () => idb().then(db => new Promise((res, rej) => { const q = db.transaction('kv').objectStore('kv').get(K); q.onsuccess = () => res(q.result); q.onerror = () => rej(q.error); }));
+const idbPut = v => idb().then(db => new Promise((res, rej) => { const t = db.transaction('kv', 'readwrite'); t.objectStore('kv').put(v, K); t.oncomplete = res; t.onerror = () => rej(t.error); })).catch(() => {});
+
+const save = () => {
+  dirty = true;
+  const str = JSON.stringify(S);
+  try { localStorage.setItem(K, str); } catch (e) { storeOK = false; }
+  idbPut(str);
+};
 const r1 = n => Math.round(n * 10) / 10;
 const fc = n => Math.round(n).toLocaleString();
 const fg = n => r1(n).toLocaleString(undefined, { maximumFractionDigits: 1 }) + 'g';
@@ -337,6 +348,12 @@ $('fab').addEventListener('click', openDlg);
 
 document.addEventListener('visibilitychange', () => { if (!document.hidden) render(); });
 fillTargets(); render();
+
+// Ask the browser to keep this site's data, and rescue the log from the IndexedDB copy if localStorage was wiped
+try { navigator.storage && navigator.storage.persist && navigator.storage.persist().catch(() => {}); } catch (e) {}
+if (!hadLocal) idbGet().then(v => { if (v && !dirty) { apply(JSON.parse(v)); fillTargets(); render(); } }).catch(() => {});
+// Write once more whenever the app is backgrounded
+document.addEventListener('visibilitychange', () => { if (document.hidden && dirty) save(); });
 }
 </script>
 </body>
