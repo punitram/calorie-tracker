@@ -513,9 +513,17 @@ async function searchFoods(q) {
   for (const f of j.foods || []) {
     const h = parseFood(f); if (!h) continue;
     const id = h.name + '|' + h.brand + '|' + h.note; if (seen.has(id)) continue;
-    seen.add(id); out.push(h);
+    seen.add(id); h.i = out.length; out.push(h);
   }
-  return out.slice(0, 8);
+  // USDA matches the word anywhere ("McFlurry with Oreo"). Put names that start with what was typed first.
+  const lq = q.toLowerCase().trim(), words = lq.split(/\s+/);
+  const score = h => {
+    const nm = h.name.toLowerCase(), at = nm.indexOf(lq);
+    let sc = nm.startsWith(lq) ? 100 : at > 0 && /[^a-z0-9]/.test(nm[at - 1]) ? 60 : words.every(w => nm.includes(w)) ? 30 : 0;
+    if (nm.startsWith(lq) && (nm.length === lq.length || /[^a-z0-9]/.test(nm[lq.length]))) sc += 20;
+    return sc - Math.max(at, 0) * 0.5 - nm.length * 0.02 - h.i * 0.3;
+  };
+  return out.sort((a, b) => score(b) - score(a)).slice(0, 8);
 }
 
 // When the database can't be reached (for example inside a claude.ai artifact), Claude can estimate one serving
