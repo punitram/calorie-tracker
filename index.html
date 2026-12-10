@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="dark">
 <title>Calorie &amp; Protein Tracker</title>
+<meta name="claude:search" content="A dark neon arcade calorie and protein tracker. Set a daily calorie limit and a protein range, log foods with quantity and nutrition (looked up in USDA FoodData Central), edit or remove them, and watch a calorie ring and protein bar update. Also called a food diary or macro tracker.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;600;700;800&display=swap" rel="stylesheet">
@@ -85,15 +86,24 @@ label{display:block;font-size:16px;line-height:24px;font-weight:600;margin-botto
 ul{list-style:none;margin:0;padding:0}
 li{padding:16px 0;border-top:1px solid var(--track)}
 li:first-child{border-top:0}
-.head{display:flex;align-items:flex-start;justify-content:space-between;gap:8px}
+.head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
 li .nm{display:flex;flex-wrap:wrap;align-items:baseline;gap:0 10px;font-weight:700;overflow-wrap:anywhere;font-size:18px;line-height:28px;padding-top:6px}
 li .nm small{font-size:16px;line-height:24px;color:var(--mute);font-weight:600}
 li .rm{width:44px;min-height:44px;margin-right:-10px;padding:0;background:transparent;border:0;box-shadow:none;color:var(--mute);font-size:24px;font-weight:500;border-radius:50%;flex:none}
-li .rm:hover{color:var(--red);background:var(--track);filter:none}
+li .rm:hover{color:var(--mute);background:var(--track);filter:none}
+li .ibtn{width:44px;height:44px;min-height:44px;padding:0;background:transparent;border:0;box-shadow:none;border-radius:50%;color:var(--mute);display:grid;place-items:center;flex:none}
+li .ibtn:hover{color:var(--mute);background:var(--track);filter:none}
+li .ibtn svg{width:24px;height:24px}
+li .acc svg{transition:transform .25s ease}
+li .acc[aria-expanded=true] svg{transform:rotate(180deg)}
+li .nm{flex:1;cursor:pointer}
 .stats{display:grid;grid-template-columns:repeat(auto-fill,minmax(108px,1fr));gap:8px;margin-top:8px}
 .st{background:var(--inset);border-radius:var(--radius-md);padding:8px 12px;line-height:28px;font-variant-numeric:tabular-nums}
 .st small{display:block;font-size:16px;line-height:24px;font-weight:600;color:var(--mute)}
 .st b{font-weight:700;font-size:18px}.st span{font-size:16px;color:var(--mute)}.st.na b{color:var(--mute);font-weight:500}
+.extra{display:grid;grid-template-rows:0fr;visibility:hidden;transition:grid-template-rows .25s ease,visibility 0s .25s}
+.extra.open{grid-template-rows:1fr;visibility:visible;transition:grid-template-rows .25s ease,visibility 0s}
+.extra>div{overflow:hidden;min-height:0}
 @media(max-width:359px){.st{padding-inline:8px}}
 li.new{animation:flash 1s ease}
 @keyframes flash{from{background:#39ff8833}to{background:transparent}}
@@ -126,6 +136,21 @@ dialog.modal[open]::backdrop{background:#000c;-webkit-backdrop-filter:blur(6px);
 .dh .x{margin-right:-10px}
 .fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
 .fields .full{grid-column:1/-1}
+.combo{position:relative}.combo input{padding-right:52px}
+.combo-btn{position:absolute;right:4px;top:4px;width:40px;height:40px;min-height:40px;padding:0;background:transparent;border:0;box-shadow:none;border-radius:50%;color:var(--mute);display:grid;place-items:center}
+.combo-btn:hover{color:var(--mute);background:var(--track);filter:none}
+.combo-btn svg{width:24px;height:24px;transition:transform .2s ease}
+.combo-btn[aria-expanded=true] svg{transform:rotate(180deg)}
+.menu{position:absolute;left:0;top:calc(100% + 8px);width:min(344px,calc(100vw - 80px));max-height:240px;overflow:auto;display:grid;gap:2px;padding:4px;background:var(--surface);border:2px solid var(--ink);border-radius:var(--radius-md);box-shadow:var(--lift);z-index:5}
+.menu button{display:grid;justify-items:start;text-align:left;width:100%;min-height:52px;padding:6px 12px;background:transparent;border:0;box-shadow:none;border-radius:8px;color:var(--ink);font:600 18px/24px Archivo,"Helvetica Neue",Arial,sans-serif}
+.menu button:hover,.menu button:focus-visible{background:var(--track);filter:none}
+.menu small{font-size:16px;line-height:24px;font-weight:500;color:var(--mute)}
+.menu .mh{padding:8px 12px 2px;font-size:16px;line-height:24px;font-weight:600;color:var(--mute)}
+.menu .none{padding:12px;color:var(--mute);font-size:16px;line-height:24px}
+.group a,.pad a{color:var(--blue)}
+.actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.namerow{display:grid;grid-template-columns:minmax(0,1fr) 104px;gap:12px}
+.hint{color:var(--mute);font-size:16px;line-height:24px;margin-top:-8px}
 .pad h3{font-size:16px;line-height:24px;font-weight:700}
 .pad .group{display:grid;gap:12px}
 .pad .group p:not(.err){color:var(--mute);font-size:16px;line-height:24px}
@@ -184,7 +209,8 @@ details .opt{margin-top:4px}
 <dialog class="modal" id="dlg" aria-labelledby="addH"><div class="pad">
   <div class="dh"><h2 id="addH">Log a food</h2><button class="icon x" id="dlgClose" type="button" aria-label="Close">×</button></div>
   <form class="fields" id="add" novalidate autocomplete="off">
-    <div class="full"><label for="fName">Food name</label><input id="fName" type="text" maxlength="80" placeholder="e.g. Greek yogurt" enterkeyhint="next"></div>
+    <div class="full namerow"><div><label for="fName">Food name</label><div class="combo"><input id="fName" type="text" maxlength="80" placeholder="e.g. Greek yogurt" enterkeyhint="next" autocomplete="off"><button type="button" class="combo-btn" id="fMenuBtn" aria-label="Show foods you have logged before" aria-haspopup="menu" aria-expanded="false" aria-controls="fMenu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button><div class="menu" id="fMenu" role="menu" hidden></div></div></div><div><label for="fQty">Quantity</label><input id="fQty" type="number" inputmode="decimal" min="0" step="any" value="1" enterkeyhint="next"></div></div>
+    <p class="hint full" id="fHint">Enter values for one item. They’re multiplied by the quantity.</p>
     <div><label for="fCal">Calories</label><div class="unit"><input id="fCal" type="number" inputmode="numeric" min="0" step="any" placeholder="0" enterkeyhint="next"><b>cal</b></div></div>
     <div><label for="fPro">Protein</label><div class="unit"><input id="fPro" type="number" inputmode="decimal" min="0" step="any" placeholder="0" enterkeyhint="done"><b>g</b></div></div>
     <details class="full" id="moreN" open><summary>Other nutrition (optional)</summary>
@@ -201,6 +227,27 @@ details .opt{margin-top:4px}
   </form>
 </div></dialog>
 
+<dialog class="modal" id="edlg" aria-labelledby="editH"><div class="pad">
+  <div class="dh"><h2 id="editH">Edit food</h2><button class="icon x" id="eClose" type="button" aria-label="Close">×</button></div>
+  <form class="fields" id="edit" novalidate autocomplete="off">
+    <div class="full namerow"><div><label for="eName">Food name</label><div class="combo"><input id="eName" type="text" maxlength="80" placeholder="e.g. Greek yogurt" enterkeyhint="next" autocomplete="off"><button type="button" class="combo-btn" id="eMenuBtn" aria-label="Show foods you have logged before" aria-haspopup="menu" aria-expanded="false" aria-controls="eMenu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button><div class="menu" id="eMenu" role="menu" hidden></div></div></div><div><label for="eQty">Quantity</label><input id="eQty" type="number" inputmode="decimal" min="0" step="any" value="1" enterkeyhint="next"></div></div>
+    <p class="hint full" id="eHint">Enter values for one item. They’re multiplied by the quantity.</p>
+    <div><label for="eCal">Calories</label><div class="unit"><input id="eCal" type="number" inputmode="numeric" min="0" step="any" placeholder="0" enterkeyhint="next"><b>cal</b></div></div>
+    <div><label for="ePro">Protein</label><div class="unit"><input id="ePro" type="number" inputmode="decimal" min="0" step="any" placeholder="0" enterkeyhint="done"><b>g</b></div></div>
+    <details class="full" id="eMore" open><summary>Other nutrition (optional)</summary>
+      <div class="fields opt">
+        <div><label for="eCarbs">Carbs</label><div class="unit"><input id="eCarbs" type="number" inputmode="decimal" min="0" step="any" placeholder="0"><b>g</b></div></div>
+        <div><label for="eFat">Fat</label><div class="unit"><input id="eFat" type="number" inputmode="decimal" min="0" step="any" placeholder="0"><b>g</b></div></div>
+        <div><label for="eFiber">Fiber</label><div class="unit"><input id="eFiber" type="number" inputmode="decimal" min="0" step="any" placeholder="0"><b>g</b></div></div>
+        <div><label for="eSugar">Sugar</label><div class="unit"><input id="eSugar" type="number" inputmode="decimal" min="0" step="any" placeholder="0"><b>g</b></div></div>
+        <div><label for="eSodium">Sodium</label><div class="unit"><input id="eSodium" type="number" inputmode="numeric" min="0" step="any" placeholder="0"><b>mg</b></div></div>
+      </div>
+    </details>
+    <p class="err full" id="eErr" role="alert"></p>
+    <div class="actions full"><button class="ghost" type="button" id="eCancel">Cancel</button><button type="button" id="eSave">Save</button></div>
+  </form>
+</div></dialog>
+
 <dialog class="modal" id="sdlg" aria-labelledby="setH"><div class="pad">
   <div class="dh"><h2 id="setH">Settings</h2><button class="icon x" id="sClose" type="button" aria-label="Close">×</button></div>
   <div class="group">
@@ -212,6 +259,11 @@ details .opt{margin-top:4px}
     </form>
     <p class="err" id="tErr" role="alert"></p>
     <p>Changes save automatically.</p>
+  </div>
+  <div class="group">
+    <h3>Food search</h3>
+    <div><label for="tKey">USDA API key (optional)</label><input id="tKey" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="DEMO_KEY"></div>
+    <p>Typing a food name looks it up in USDA FoodData Central. Without a key a shared demo key is used and it can run out. Get a free key at <a href="https://fdc.nal.usda.gov/api-key-signup.html" target="_blank" rel="noopener">fdc.nal.usda.gov</a>.</p>
   </div>
   <div class="group">
     <h3>Start over</h3>
@@ -226,14 +278,18 @@ const K = 'calorie-protein-tracker.v1';
 const $ = id => document.getElementById(id);
 const dayKey = (d = new Date()) => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
 const nonNeg = v => typeof v === 'number' && isFinite(v) && v >= 0;
-let S = { limit: 2000, pmin: 120, pmax: 160, log: [], day: dayKey() };
+let S = { limit: 2000, pmin: 120, pmax: 160, log: [], hist: [], key: '', day: dayKey() };
+const MAXH = 100;
 let storeOK = true, hadLocal = false, dirty = false, showAll = false, lastAdded = null;
+const openIds = new Set();
 
 const apply = r => {
   if (r && typeof r === 'object') {
     if (nonNeg(r.limit)) S.limit = r.limit;
     if (nonNeg(r.pmin) && nonNeg(r.pmax) && r.pmin <= r.pmax) { S.pmin = r.pmin; S.pmax = r.pmax; }
     if (Array.isArray(r.log)) S.log = r.log.filter(x => x && typeof x.name === 'string' && nonNeg(x.cal) && nonNeg(x.pro));
+    if (Array.isArray(r.hist)) S.hist = r.hist.filter(h => h && typeof h.name === 'string' && nonNeg(h.cal) && nonNeg(h.pro)).slice(0, MAXH).map(h => ({ ...h, k: h.name.toLowerCase() }));
+    if (typeof r.key === 'string') S.key = r.key;
     if (typeof r.day === 'string') S.day = r.day;
   }
 };
@@ -275,7 +331,6 @@ function render() {
   $('calLbl').textContent = 'calories consumed';
   $('calTotal').textContent = 'Total calories: ' + fc(lim);
   $('calLeft').textContent = overCal ? 'Calories over: ' + fc(-diff) : 'Calories left: ' + fc(diff);
-  $('calLeft').className = overCal ? 'over' : '';
   const frac = lim > 0 ? Math.min(cal / lim, 1) : (cal > 0 ? 1 : 0);
   const arc = $('arc');
   arc.setAttribute('stroke-dasharray', (CIRC * frac) + ' ' + CIRC);
@@ -313,17 +368,23 @@ function render() {
   $('reset').disabled = n === 0;
   const newest = S.log.slice().reverse(), shown = showAll ? newest : newest.slice(0, RECENT);
   $('list').innerHTML = shown.map(x => {
-    const tiles = [['Calories', x.cal, ' cal'], ['Protein', x.pro, 'g']];
-    for (const [k, label, unit] of NUT) tiles.push([label, nonNeg(x[k]) ? x[k] : null, unit]);
-    const stats = tiles.map(([label, v, unit]) => {
+    const mk = ([label, v, unit]) => {
       if (v === null) return '<div class="st na"><small>' + esc(label) + '</small><b>—</b><span class="sr"> not entered</span></div>';
       const num = r1(v).toLocaleString(undefined, { maximumFractionDigits: 1 });
       const u = unit === 'g' ? (r1(v) === 1 ? ' gram' : ' grams') : unit;
       return '<div class="st"><small>' + esc(label) + '</small><b>' + esc(num) + '</b><span>' + esc(u) + '</span></div>';
-    }).join('');
-    return '<li data-id="' + esc(x.id) + '"' + (x.id === lastAdded ? ' class="new"' : '') + '><div class="head"><span class="nm">' + esc(x.name) +
-      '<small>' + esc(new Date(x.t).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' })) + '</small></span>' +
-      '<button type="button" class="rm" aria-label="Remove ' + esc(x.name) + '" title="Remove">×</button></div><div class="stats">' + stats + '</div></li>';
+    };
+    const main = [['Calories', x.cal, ' cal'], ['Protein', x.pro, 'g']].map(mk).join('');
+    const extra = NUT.map(([k, label, unit]) => mk([label, nonNeg(x[k]) ? x[k] : null, unit])).join('');
+    const isOpen = openIds.has(x.id), pid = 'xp-' + esc(x.id);
+    return '<li data-id="' + esc(x.id) + '"' + (x.id === lastAdded ? ' class="new"' : '') + '><div class="head">' +
+      '<span class="nm">' + esc(x.name) +
+      '<small>' + esc(new Date(x.t).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' }) + (Number(x.qty) > 0 && Number(x.qty) !== 1 ? ' · ×' + r1(Number(x.qty)).toLocaleString() : '')) + '</small></span>' +
+      '<button type="button" class="ibtn edit" aria-label="Edit ' + esc(x.name) + '" title="Edit"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg></button>' +
+      '<button type="button" class="ibtn acc" aria-expanded="' + isOpen + '" aria-controls="' + pid + '" aria-label="' + esc(x.name) + ', nutrition details" title="Details"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>' +
+      '<button type="button" class="rm" aria-label="Remove ' + esc(x.name) + '" title="Remove">×</button></div>' +
+      '<div class="stats main">' + main + '</div>' +
+      '<div class="extra' + (isOpen ? ' open' : '') + '" id="' + pid + '"><div><div class="stats">' + extra + '</div></div></div></li>';
   }).join('');
   lastAdded = null;
   $('more').hidden = n <= RECENT;
@@ -335,46 +396,249 @@ function render() {
 // Dialog helpers (fall back to a plain open attribute where showModal is missing)
 const openD = (d, el) => { if (d.open) return; d.showModal ? d.showModal() : d.setAttribute('open', ''); if (el) el.focus(); };
 const closeD = d => { if (d.open) { d.close ? d.close() : d.removeAttribute('open'); } };
-for (const d of [$('dlg'), $('sdlg')]) d.addEventListener('click', e => { if (e.target === d) closeD(d); });
+for (const d of [$('dlg'), $('edlg'), $('sdlg')]) d.addEventListener('click', e => { if (e.target === d) closeD(d); });
 
 // Log a food
-const fN = $('fName'), fC = $('fCal'), fP = $('fPro'), dlg = $('dlg');
-const nIn = { carbs: $('fCarbs'), fat: $('fFat'), fiber: $('fFiber'), sugar: $('fSugar'), sodium: $('fSodium') };
-const allIn = [fN, fC, fP, ...Object.values(nIn)];
-const resetForm = () => { $('add').reset(); $('fErr').textContent = ''; $('moreN').open = true; allIn.forEach(el => el.removeAttribute('aria-invalid')); };
-dlg.addEventListener('close', resetForm);
-$('dlgClose').addEventListener('click', () => { closeD(dlg); resetForm(); });
-$('fab').addEventListener('click', () => openD(dlg, fN));
-function addFood() {
-  const name = fN.value.trim(), cRaw = fC.value.trim(), pRaw = fP.value.trim();
+const mkForm = (P, errId, moreId) => {
+  const g = k => $(P + k);
+  const F = { name: g('Name'), qty: g('Qty'), cal: g('Cal'), pro: g('Pro'), nut: { carbs: g('Carbs'), fat: g('Fat'), fiber: g('Fiber'), sugar: g('Sugar'), sodium: g('Sodium') }, err: $(errId), more: $(moreId) };
+  F.all = [F.name, F.qty, F.cal, F.pro, ...Object.values(F.nut)];
+  F.all.forEach(el => el.addEventListener('input', () => { if (el.getAttribute('aria-invalid') === 'true') el.removeAttribute('aria-invalid'); }));
+  return F;
+};
+const clearErr = F => { if (F.resetHint) F.resetHint(); F.err.textContent = ''; F.all.forEach(el => el.removeAttribute('aria-invalid')); };
+// Read and check a food form. Values are for one item; they are multiplied by the quantity here.
+function readForm(F) {
+  const name = F.name.value.trim(), cRaw = F.cal.value.trim(), pRaw = F.pro.value.trim();
   const c = Number(cRaw), pr = Number(pRaw), errs = [];
   const chk = (el, ok, m) => { el.setAttribute('aria-invalid', String(!ok)); if (!ok) errs.push([el, m]); };
-  chk(fN, name !== '', 'Enter a food name.');
-  chk(fC, cRaw !== '' && nonNeg(c), 'Calories must be 0 or more.');
-  chk(fP, pRaw !== '' && nonNeg(pr), 'Protein must be 0g or more.');
-  const extra = {};
+  chk(F.name, name !== '', 'Enter a food name.');
+  chk(F.cal, cRaw !== '' && nonNeg(c), 'Calories must be 0 or more.');
+  chk(F.pro, pRaw !== '' && nonNeg(pr), 'Protein must be 0g or more.');
+  const qRaw = F.qty.value.trim(), q = qRaw === '' ? 1 : Number(qRaw);
+  chk(F.qty, isFinite(q) && q > 0, 'Quantity must be more than 0.');
+  const extra = {}, unit = {};
   for (const [k, label] of NUT) {
-    const raw = nIn[k].value.trim();
-    if (raw === '') { nIn[k].removeAttribute('aria-invalid'); continue; }
+    const raw = F.nut[k].value.trim();
+    if (raw === '') { F.nut[k].removeAttribute('aria-invalid'); continue; }
     const v = Number(raw);
-    chk(nIn[k], nonNeg(v), label + ' must be 0 or more.');
-    if (nonNeg(v)) extra[k] = r1(v);
+    chk(F.nut[k], nonNeg(v), label + ' must be 0 or more.');
+    if (nonNeg(v)) { extra[k] = r1(v * q); unit[k] = r1(v); }
   }
-  if (errs.length) { const first = errs[0][0], det = first.closest('details'); if (det) det.open = true; $('fErr').textContent = errs.map(x => x[1]).join(' '); first.focus(); return; }
+  if (errs.length) { const first = errs[0][0], det = first.closest('details'); if (det) det.open = true; F.err.textContent = errs.map(x => x[1]).join(' '); first.focus(); return null; }
+  return { name, qty: q, cal: r1(c * q), pro: r1(pr * q), extra, unit: { cal: r1(c), pro: r1(pr), ...unit } };
+}
+// Foods you have logged before, kept per item so a pick fills the form; Reset day does not clear them
+const remember = d => { const k = d.name.toLowerCase(); S.hist = [{ k, name: d.name, ...d.unit, t: Date.now() }, ...S.hist.filter(h => h.k !== k)].slice(0, MAXH); };
+const buildItem = (d, id, t) => ({ id, name: d.name, cal: d.cal, pro: d.pro, ...d.extra, ...(d.qty !== 1 ? { qty: d.qty } : {}), t });
+
+// Log a food
+const addF = mkForm('f', 'fErr', 'moreN'), dlg = $('dlg');
+const resetForm = () => { $('add').reset(); clearErr(addF); addF.more.open = true; };
+dlg.addEventListener('close', resetForm);
+$('dlgClose').addEventListener('click', () => { closeD(dlg); resetForm(); });
+$('fab').addEventListener('click', () => openD(dlg, addF.name));
+function addFood() {
+  const d = readForm(addF); if (!d) return;
   if (!S.log.length) S.day = dayKey();
   const id = Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
-  S.log.push({ id, name, cal: c, pro: r1(pr), ...extra, t: Date.now() });
+  S.log.push(buildItem(d, id, Date.now()));
+  remember(d);
   lastAdded = id;
   save(); render();
   closeD(dlg); resetForm();
-  toast('Added ' + name, () => { const i = S.log.findIndex(x => x.id === id); if (i > -1) S.log.splice(i, 1); });
+  toast('Added ' + d.name, () => { const i = S.log.findIndex(x => x.id === id); if (i > -1) S.log.splice(i, 1); });
   $('fab').focus();
 }
-// Buttons and Enter key call addFood directly: some sandboxed viewers block real form submission
+// Buttons and Enter key call the save functions directly: some sandboxed viewers block real form submission
 $('addBtn').addEventListener('click', addFood);
-$('add').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); addFood(); } });
+$('add').addEventListener('keydown', e => { if (e.key === 'Enter' && !e.target.closest('button')) { e.preventDefault(); addFood(); } });
 $('add').addEventListener('submit', e => { e.preventDefault(); addFood(); });
-allIn.forEach(el => el.addEventListener('input', () => { if (el.getAttribute('aria-invalid') === 'true') el.removeAttribute('aria-invalid'); }));
+
+// Edit a food: the form shows one item, so values are the saved totals divided by the quantity
+const editF = mkForm('e', 'eErr', 'eMore'), edlg = $('edlg');
+let editId = null;
+const qtyOf = x => Number(x.qty) > 0 ? Number(x.qty) : 1;
+const focusEdit = id => { const b = document.querySelector('#list li[data-id="' + CSS.escape(id) + '"] .edit'); (b || $('fab')).focus(); };
+function openEdit(id) {
+  const x = S.log.find(i => i.id === id); if (!x) return;
+  const q = qtyOf(x);
+  editId = id; clearErr(editF);
+  editF.name.value = x.name; editF.qty.value = r1(q); editF.cal.value = r1(x.cal / q); editF.pro.value = r1(x.pro / q);
+  for (const [k] of NUT) editF.nut[k].value = nonNeg(x[k]) ? r1(x[k] / q) : '';
+  editF.more.open = true;
+  openD(edlg, editF.name);
+}
+function saveEdit() {
+  const i = S.log.findIndex(x => x.id === editId); if (i < 0) { closeD(edlg); return; }
+  const d = readForm(editF); if (!d) return;
+  const old = S.log[i], id = old.id;
+  S.log[i] = buildItem(d, id, old.t);
+  remember(d);
+  save(); render(); closeD(edlg);
+  toast('Saved ' + d.name, () => { const j = S.log.findIndex(x => x.id === id); if (j > -1) S.log[j] = old; });
+  focusEdit(id);
+}
+$('eSave').addEventListener('click', saveEdit);
+$('edit').addEventListener('keydown', e => { if (e.key === 'Enter' && !e.target.closest('button')) { e.preventDefault(); saveEdit(); } });
+$('edit').addEventListener('submit', e => { e.preventDefault(); saveEdit(); });
+const cancelEdit = () => closeD(edlg);
+$('eCancel').addEventListener('click', cancelEdit);
+$('eClose').addEventListener('click', cancelEdit);
+edlg.addEventListener('close', () => { clearErr(editF); const id = editId; editId = null; if (id) focusEdit(id); });
+
+// USDA FoodData Central: typing a food name suggests matches and pre-fills one serving of it
+const USDA = 'https://api.nal.usda.gov/fdc/v1/foods/search';
+const NUMS = { cal: ['208', '957', '958'], pro: ['203'], carbs: ['205'], fat: ['204'], fiber: ['291'], sugar: ['269', '269.3'], sodium: ['307'] };
+const titleCase = t => t.toLowerCase().replace(/(^|[\s(\/-])([a-z])/g, (m, a, b) => a + b.toUpperCase());
+function parseFood(f) {
+  const by = {};
+  for (const n of f.foodNutrients || []) { const v = Number(n.value), num = String(n.nutrientNumber); if (isFinite(v) && v >= 0 && by[num] === undefined) by[num] = v; }
+  const unit = String(f.servingSizeUnit || '').toLowerCase(), sz = Number(f.servingSize);
+  const hasServ = sz > 0 && ['g', 'grm', 'ml', 'mlt'].includes(unit);
+  const size = hasServ ? sz : 100, u = unit.startsWith('m') ? 'ml' : 'g';
+  const per = (ks, d = 1) => { for (const k of ks) if (by[k] !== undefined) return +(by[k] * size / 100).toFixed(d); };
+  const name = titleCase(String(f.description || '').trim()).slice(0, 80), cal = per(NUMS.cal, 0);
+  if (!name || cal === undefined) return null;
+  const h = { name, cal, pro: per(NUMS.pro) ?? 0, brand: String(f.brandName || f.brandOwner || '').trim() };
+  for (const k of ['carbs', 'fat', 'fiber', 'sugar', 'sodium']) { const v = per(NUMS[k], k === 'sodium' ? 0 : 1); if (v !== undefined) h[k] = v; }
+  const house = String(f.householdServingFullText || '').trim();
+  h.note = (house ? house + ' (' + r1(size) + ' ' + u + ')' : r1(size) + ' ' + u);
+  return h;
+}
+let searchCtl = null;
+async function searchFoods(q) {
+  if (searchCtl) searchCtl.abort();
+  const ctl = searchCtl = new AbortController();
+  const key = (S.key || '').trim() || 'DEMO_KEY';
+  const res = await fetch(USDA + '?api_key=' + encodeURIComponent(key) + '&query=' + encodeURIComponent(q) + '&pageSize=15&dataType=Branded,Foundation,SR%20Legacy', { signal: ctl.signal });
+  if (res.status === 429 || res.status === 403) throw new Error('limit');
+  if (!res.ok) throw new Error('http');
+  const j = await res.json(), seen = new Set(), out = [];
+  for (const f of j.foods || []) {
+    const h = parseFood(f); if (!h) continue;
+    const id = h.name + '|' + h.brand + '|' + h.note; if (seen.has(id)) continue;
+    seen.add(id); out.push(h);
+  }
+  return out.slice(0, 8);
+}
+
+// When the database can't be reached (for example inside a claude.ai artifact), Claude can estimate one serving
+async function estimateFoods(q) {
+  const sample = window.claude && await window.claude.use('sample');
+  if (!sample) throw new Error('nosample');
+  const prompt = 'Estimate typical nutrition for the food "' + q.replace(/["\n]/g, ' ') + '". Return up to 4 common variants or servings, most likely first, as a JSON array only. Each item: {"name": string (max 60 chars), "serving": string like "3 cookies (34 g)", "cal": number, "pro": number (g), "carbs": number (g), "fat": number (g), "fiber": number (g), "sugar": number (g), "sodium": number (mg)}. Numbers are for that one serving.';
+  const arr = await sample.json(prompt);
+  const out = [], n = v => { v = Number(v); return isFinite(v) && v >= 0 ? Math.round(v * 10) / 10 : undefined; };
+  for (const f of Array.isArray(arr) ? arr : []) {
+    const cal = n(f && f.cal); if (cal === undefined || !f.name) continue;
+    const h = { name: String(f.name).slice(0, 80), cal: Math.round(cal), pro: n(f.pro) ?? 0, brand: '', note: String(f.serving || '1 serving').slice(0, 60) };
+    for (const k of ['carbs', 'fat', 'fiber', 'sugar', 'sodium']) { const v = n(f[k]); if (v !== undefined) h[k] = v; }
+    out.push(h);
+  }
+  return out.slice(0, 4);
+}
+
+// Dropdown beside the name field: foods logged before, plus database matches while typing
+const histList = () => {
+  const have = new Set(S.hist.map(h => h.k)), out = S.hist.slice();
+  for (const x of S.log.slice().reverse()) {
+    const k = x.name.toLowerCase(); if (have.has(k)) continue; have.add(k);
+    const q = qtyOf(x), h = { k, name: x.name, cal: r1(x.cal / q), pro: r1(x.pro / q), t: x.t };
+    for (const [n] of NUT) if (nonNeg(x[n])) h[n] = r1(x[n] / q);
+    out.push(h);
+  }
+  return out.sort((a, b) => (b.t || 0) - (a.t || 0));
+};
+function setupCombo(F, P) {
+  const btn = $(P + 'MenuBtn'), menu = $(P + 'Menu'), hint = $(P + 'Hint'), hint0 = hint.textContent;
+  let items = [], timer = null, token = 0, lastQ = '';
+  F.resetHint = () => { hint.textContent = hint0; };
+  const close = back => { menu.hidden = true; btn.setAttribute('aria-expanded', 'false'); if (back) btn.focus(); };
+  const show = sections => {
+    items = []; let html = '';
+    for (const sec of sections) {
+      if (sec.title) html += '<p class="mh">' + esc(sec.title) + '</p>';
+      if (sec.msg) html += '<p class="none">' + esc(sec.msg) + '</p>';
+      if (sec.est) html += '<button type="button" role="menuitem" data-est="1"><span>Estimate with Claude</span><small>Approximate values, not from a database</small></button>';
+      for (const h of sec.list || []) {
+        items.push({ h, src: sec.src });
+        const sub = sec.src === 'db' || sec.src === 'est'
+          ? (h.brand ? h.brand + ' · ' : '') + fc(h.cal) + ' cal · ' + fg(h.pro) + ' protein · per ' + h.note
+          : fc(h.cal) + ' cal · ' + fg(h.pro) + ' protein';
+        html += '<button type="button" role="menuitem" data-i="' + (items.length - 1) + '"><span>' + esc(h.name) + '</span><small>' + esc(sub) + '</small></button>';
+      }
+    }
+    menu.innerHTML = html; menu.hidden = false; btn.setAttribute('aria-expanded', 'true');
+  };
+  const openHistory = first => {
+    const list = histList();
+    show(list.length ? [{ list, src: 'hist' }] : [{ msg: 'Nothing logged yet. Foods you log will show up here.' }]);
+    if (first) { const b = menu.querySelector('button'); if (b) b.focus(); }
+  };
+  async function lookup(q) {
+    const my = ++token, lq = q.toLowerCase(); lastQ = q;
+    const mine = histList().filter(h => h.k.includes(lq)).slice(0, 3);
+    const head = mine.length ? [{ title: 'Logged before', list: mine, src: 'hist' }] : [];
+    show([...head, { title: 'Food database', msg: 'Searching…' }]);
+    try {
+      const list = await searchFoods(q);
+      if (my !== token) return;
+      show([...head, list.length ? { title: 'Food database', list, src: 'db' } : { title: 'Food database', msg: 'No matches. Enter the numbers yourself.' }]);
+    } catch (e) {
+      if (my !== token || (e && e.name === 'AbortError')) return;
+      const canEst = !!(window.claude && window.claude.use);
+      show([...head, { title: 'Food database', msg: e && e.message === 'limit' ? 'The USDA demo key has run out for now. Add a free key in Settings.' : 'Couldn’t reach the food database.', est: canEst }]);
+    }
+  }
+  async function estimate() {
+    const my = ++token, q = lastQ;
+    show([{ title: 'Estimate', msg: 'Asking Claude…' }]);
+    try {
+      const list = await estimateFoods(q);
+      if (my !== token) return;
+      show([list.length ? { title: 'Estimated by Claude', list, src: 'est' } : { title: 'Estimate', msg: 'No estimate. Enter the numbers yourself.' }]);
+    } catch (e) {
+      if (my !== token) return;
+      show([{ title: 'Estimate', msg: e && e.code === 'rate_limited' ? 'Too many requests. Try again in a minute.' : 'Couldn’t get an estimate. Enter the numbers yourself.' }]);
+    }
+  }
+  btn.addEventListener('click', () => { token++; menu.hidden ? openHistory(false) : close(false); });
+  F.name.addEventListener('input', () => {
+    clearTimeout(timer); const q = F.name.value.trim();
+    if (q.length < 3) { token++; if (!menu.hidden) close(false); return; }
+    timer = setTimeout(() => lookup(q), 450);
+  });
+  menu.addEventListener('click', e => {
+    const eb = e.target.closest('button[data-est]');
+    if (eb) { estimate(); return; }
+    const b = e.target.closest('button[data-i]'); if (!b) return;
+    const it = items[+b.dataset.i]; if (!it) return;
+    const h = it.h;
+    token++; clearTimeout(timer);
+    F.name.value = h.name; F.cal.value = h.cal; F.pro.value = h.pro;
+    for (const [n] of NUT) F.nut[n].value = nonNeg(h[n]) ? h[n] : '';
+    clearErr(F);
+    if (it.src === 'db') hint.textContent = 'From USDA FoodData Central. Values are for ' + h.note + '. Set Quantity for more.';
+    else if (it.src === 'est') hint.textContent = 'Estimated by Claude, not from a database. Values are for ' + h.note + '. Check them.';
+    close(false); F.qty.focus(); F.qty.select();
+  });
+  menu.addEventListener('keydown', e => {
+    const bs = [...menu.querySelectorAll('button')], i = bs.indexOf(document.activeElement);
+    if (e.key === 'ArrowDown') { e.preventDefault(); (bs[i + 1] || bs[0]).focus(); }
+    else if (e.key === 'ArrowUp') { e.preventDefault(); (bs[i - 1] || bs[bs.length - 1]).focus(); }
+    else if (e.key === 'Tab') close(false);
+  });
+  F.name.addEventListener('keydown', e => {
+    if (e.key === 'ArrowDown') { e.preventDefault(); if (menu.hidden) openHistory(true); else { const b = menu.querySelector('button'); if (b) b.focus(); } }
+  });
+  document.addEventListener('click', e => { const path = e.composedPath(); if (!menu.hidden && !path.includes(menu) && !path.includes(btn)) close(false); });
+  const dl = menu.closest('dialog');
+  dl.addEventListener('keydown', e => { if (e.key === 'Escape' && !menu.hidden) { e.preventDefault(); e.stopPropagation(); close(menu.contains(document.activeElement)); } });
+  dl.addEventListener('cancel', e => { if (!menu.hidden) e.preventDefault(); });
+  dl.addEventListener('close', () => { token++; clearTimeout(timer); close(false); });
+}
+setupCombo(addF, 'f'); setupCombo(editF, 'e');
 
 // Toast with undo
 let toastTimer, undoFn = null;
@@ -387,9 +651,18 @@ $('undo').addEventListener('click', () => { if (undoFn) { undoFn(); undoFn = nul
 
 // Remove a food
 $('list').addEventListener('click', e => {
+  const ed = e.target.closest('.edit');
+  if (ed) { openEdit(ed.closest('li').dataset.id); return; }
+  const a = e.target.closest('.acc') || (e.target.closest('.nm') && e.target.closest('li').querySelector('.acc'));
+  if (a) {
+    const li = a.closest('li'), id = li.dataset.id, open = a.getAttribute('aria-expanded') !== 'true';
+    if (open) openIds.add(id); else openIds.delete(id);
+    a.setAttribute('aria-expanded', String(open)); li.querySelector('.extra').classList.toggle('open', open);
+    return;
+  }
   const b = e.target.closest('.rm'); if (!b) return;
   const id = b.closest('li').dataset.id, i = S.log.findIndex(x => x.id === id), item = S.log[i]; if (!item) return;
-  S.log.splice(i, 1); save(); render();
+  openIds.delete(id); S.log.splice(i, 1); save(); render();
   toast('Removed ' + item.name, () => S.log.splice(Math.min(i, S.log.length), 0, item));
   const next = document.querySelector('#list .rm'); (next || $('fab')).focus();
 });
@@ -397,7 +670,7 @@ $('more').addEventListener('click', () => { showAll = !showAll; render(); });
 
 // Settings: targets save as you type; Reset day sits here too
 const tIn = { limit: $('tLimit'), pmin: $('tMin'), pmax: $('tMax') }, sdlg = $('sdlg'), rb = $('reset');
-const fillTargets = () => { tIn.limit.value = S.limit; tIn.pmin.value = S.pmin; tIn.pmax.value = S.pmax; for (const k in tIn) tIn[k].removeAttribute('aria-invalid'); $('tErr').textContent = ''; };
+const fillTargets = () => { $('tKey').value = S.key || ''; tIn.limit.value = S.limit; tIn.pmin.value = S.pmin; tIn.pmax.value = S.pmax; for (const k in tIn) tIn[k].removeAttribute('aria-invalid'); $('tErr').textContent = ''; };
 function onTargets() {
   const v = {}, bad = [];
   for (const k in tIn) {
@@ -416,6 +689,7 @@ function onTargets() {
   save(); render();
 }
 for (const k in tIn) tIn[k].addEventListener('input', onTargets);
+$('tKey').addEventListener('input', () => { S.key = $('tKey').value.trim(); save(); });
 $('tgt').addEventListener('submit', e => { e.preventDefault(); onTargets(); });
 $('tgt').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); onTargets(); e.target.blur(); } });
 
