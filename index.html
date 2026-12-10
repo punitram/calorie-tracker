@@ -147,7 +147,6 @@ dialog.modal[open]::backdrop{background:#000c;-webkit-backdrop-filter:blur(6px);
 .menu small{font-size:16px;line-height:24px;font-weight:500;color:var(--mute)}
 .menu .mh{padding:8px 12px 2px;font-size:16px;line-height:24px;font-weight:600;color:var(--mute)}
 .menu .none{padding:12px;color:var(--mute);font-size:16px;line-height:24px}
-.group a,.pad a{color:var(--blue)}
 .actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
 .namerow{display:grid;grid-template-columns:minmax(0,1fr) 104px;gap:12px}
 .hint{color:var(--mute);font-size:16px;line-height:24px;margin-top:-8px}
@@ -261,11 +260,6 @@ details .opt{margin-top:4px}
     <p>Changes save automatically.</p>
   </div>
   <div class="group">
-    <h3>Food search</h3>
-    <div><label for="tKey">USDA API key (optional)</label><input id="tKey" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="DEMO_KEY"></div>
-    <p>Typing a food name looks it up in USDA FoodData Central. Without a key a shared demo key is used and it can run out. Get a free key at <a href="https://fdc.nal.usda.gov/api-key-signup.html" target="_blank" rel="noopener">fdc.nal.usda.gov</a>.</p>
-  </div>
-  <div class="group">
     <h3>Start over</h3>
     <p>Clears today's foods. Your targets stay.</p>
     <button class="ghost" id="reset" type="button">Reset day</button>
@@ -278,7 +272,7 @@ const K = 'calorie-protein-tracker.v1';
 const $ = id => document.getElementById(id);
 const dayKey = (d = new Date()) => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
 const nonNeg = v => typeof v === 'number' && isFinite(v) && v >= 0;
-let S = { limit: 2000, pmin: 120, pmax: 160, log: [], hist: [], key: '', day: dayKey() };
+let S = { limit: 2000, pmin: 120, pmax: 160, log: [], hist: [], day: dayKey() };
 const MAXH = 100;
 let storeOK = true, hadLocal = false, dirty = false, showAll = false, lastAdded = null;
 const openIds = new Set();
@@ -289,7 +283,6 @@ const apply = r => {
     if (nonNeg(r.pmin) && nonNeg(r.pmax) && r.pmin <= r.pmax) { S.pmin = r.pmin; S.pmax = r.pmax; }
     if (Array.isArray(r.log)) S.log = r.log.filter(x => x && typeof x.name === 'string' && nonNeg(x.cal) && nonNeg(x.pro));
     if (Array.isArray(r.hist)) S.hist = r.hist.filter(h => h && typeof h.name === 'string' && nonNeg(h.cal) && nonNeg(h.pro)).slice(0, MAXH).map(h => ({ ...h, k: h.name.toLowerCase() }));
-    if (typeof r.key === 'string') S.key = r.key;
     if (typeof r.day === 'string') S.day = r.day;
   }
 };
@@ -488,7 +481,9 @@ $('eClose').addEventListener('click', cancelEdit);
 edlg.addEventListener('close', () => { clearErr(editF); const id = editId; editId = null; if (id) focusEdit(id); });
 
 // USDA FoodData Central: typing a food name suggests matches and pre-fills one serving of it
-const USDA = 'https://api.nal.usda.gov/fdc/v1/foods/search';
+// Searches go through a small proxy that holds the USDA key as a server-side secret (see the proxy folder).
+// Paste the proxy's address here after deploying it, for example 'https://calorie-tracker-foods.yourname.workers.dev'.
+const FOOD_API = 'https://calorie-tracker-foods.punit-apps.workers.dev';
 const NUMS = { cal: ['208', '957', '958'], pro: ['203'], carbs: ['205'], fat: ['204'], fiber: ['291'], sugar: ['269', '269.3'], sodium: ['307'] };
 const titleCase = t => t.toLowerCase().replace(/(^|[\s(\/-])([a-z])/g, (m, a, b) => a + b.toUpperCase());
 function parseFood(f) {
@@ -510,9 +505,9 @@ let searchCtl = null;
 async function searchFoods(q) {
   if (searchCtl) searchCtl.abort();
   const ctl = searchCtl = new AbortController();
-  const key = (S.key || '').trim() || 'DEMO_KEY';
-  const res = await fetch(USDA + '?api_key=' + encodeURIComponent(key) + '&query=' + encodeURIComponent(q) + '&pageSize=15&dataType=Branded,Foundation,SR%20Legacy', { signal: ctl.signal });
-  if (res.status === 429 || res.status === 403) throw new Error('limit');
+  if (!FOOD_API) throw new Error('noapi');
+  const res = await fetch(FOOD_API.replace(/\/$/, '') + '/search?q=' + encodeURIComponent(q), { signal: ctl.signal });
+  if (res.status === 429) throw new Error('limit');
   if (!res.ok) throw new Error('http');
   const j = await res.json(), seen = new Set(), out = [];
   for (const f of j.foods || []) {
@@ -588,7 +583,7 @@ function setupCombo(F, P) {
     } catch (e) {
       if (my !== token || (e && e.name === 'AbortError')) return;
       const canEst = !!(window.claude && window.claude.use);
-      show([...head, { title: 'Food database', msg: e && e.message === 'limit' ? 'The USDA demo key has run out for now. Add a free key in Settings.' : 'Couldn’t reach the food database.', est: canEst }]);
+      show([...head, { title: 'Food database', msg: e && e.message === 'limit' ? 'The food database is busy. Try again in a minute.' : 'Couldn’t reach the food database.', est: canEst }]);
     }
   }
   async function estimate() {
@@ -670,7 +665,7 @@ $('more').addEventListener('click', () => { showAll = !showAll; render(); });
 
 // Settings: targets save as you type; Reset day sits here too
 const tIn = { limit: $('tLimit'), pmin: $('tMin'), pmax: $('tMax') }, sdlg = $('sdlg'), rb = $('reset');
-const fillTargets = () => { $('tKey').value = S.key || ''; tIn.limit.value = S.limit; tIn.pmin.value = S.pmin; tIn.pmax.value = S.pmax; for (const k in tIn) tIn[k].removeAttribute('aria-invalid'); $('tErr').textContent = ''; };
+const fillTargets = () => { tIn.limit.value = S.limit; tIn.pmin.value = S.pmin; tIn.pmax.value = S.pmax; for (const k in tIn) tIn[k].removeAttribute('aria-invalid'); $('tErr').textContent = ''; };
 function onTargets() {
   const v = {}, bad = [];
   for (const k in tIn) {
@@ -689,7 +684,6 @@ function onTargets() {
   save(); render();
 }
 for (const k in tIn) tIn[k].addEventListener('input', onTargets);
-$('tKey').addEventListener('input', () => { S.key = $('tKey').value.trim(); save(); });
 $('tgt').addEventListener('submit', e => { e.preventDefault(); onTargets(); });
 $('tgt').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); onTargets(); e.target.blur(); } });
 
