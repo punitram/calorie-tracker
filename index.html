@@ -147,6 +147,18 @@ dialog.modal[open]::backdrop{background:#000c;-webkit-backdrop-filter:blur(6px);
 .menu small{font-size:16px;line-height:24px;font-weight:500;color:var(--mute)}
 .menu .mh{padding:8px 12px 2px;font-size:16px;line-height:24px;font-weight:600;color:var(--mute)}
 .menu .none{padding:12px;color:var(--mute);font-size:16px;line-height:24px}
+.seg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px;padding:4px;background:var(--inset);border:2px solid var(--edge);border-radius:var(--pill)}
+.seg button{min-height:44px;padding:0 16px;background:transparent;color:var(--mute);border:0;box-shadow:none;border-radius:var(--pill);font:700 18px/24px Archivo,"Helvetica Neue",Arial,sans-serif}
+.seg button:hover{color:var(--ink);filter:none}
+.seg button[aria-selected=true]{background:var(--blue);color:var(--on-neon)}
+.scan{display:grid;gap:16px}
+.vid{position:relative;aspect-ratio:4/3;background:#000;border:2px solid var(--edge);border-radius:var(--radius-md);overflow:hidden}
+.vid video{display:block;width:100%;height:100%;object-fit:cover}
+.reticle{position:absolute;left:10%;right:10%;top:28%;bottom:28%;border:3px solid var(--green);border-radius:12px;box-shadow:0 0 0 999px #0006;pointer-events:none}
+.smsg{color:var(--mute);font-size:16px;line-height:24px}
+.smsg.bad{color:var(--red);font-weight:600}
+.scan .namerow{grid-template-columns:minmax(0,1fr) auto;align-items:end}
+.scan .namerow button{white-space:nowrap;padding:0 20px}
 .actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
 .namerow{display:grid;grid-template-columns:minmax(0,1fr) 104px;gap:12px}
 .hint{color:var(--mute);font-size:16px;line-height:24px;margin-top:-8px}
@@ -207,6 +219,7 @@ details .opt{margin-top:4px}
 
 <dialog class="modal" id="dlg" aria-labelledby="addH"><div class="pad">
   <div class="dh"><h2 id="addH">Log a food</h2><button class="icon x" id="dlgClose" type="button" aria-label="Close">×</button></div>
+  <div class="seg" role="tablist" aria-label="How to add a food"><button type="button" role="tab" id="tabLog" aria-selected="true" aria-controls="add">Log food</button><button type="button" role="tab" id="tabScan" aria-selected="false" aria-controls="scanPane" tabindex="-1">Scan food</button></div>
   <form class="fields" id="add" novalidate autocomplete="off">
     <div class="full namerow"><div><label for="fName">Food name</label><div class="combo"><input id="fName" type="text" maxlength="80" placeholder="e.g. Greek yogurt" enterkeyhint="next" autocomplete="off"><button type="button" class="combo-btn" id="fMenuBtn" aria-label="Show foods you have logged before" aria-haspopup="menu" aria-expanded="false" aria-controls="fMenu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button><div class="menu" id="fMenu" role="menu" hidden></div></div></div><div><label for="fQty">Quantity</label><input id="fQty" type="number" inputmode="decimal" min="0" step="any" value="1" enterkeyhint="next"></div></div>
     <p class="hint full" id="fHint">Enter values for one item. They’re multiplied by the quantity.</p>
@@ -224,6 +237,11 @@ details .opt{margin-top:4px}
     <p class="err full" id="fErr" role="alert"></p>
     <button class="full" type="button" id="addBtn">Add food</button>
   </form>
+  <div class="scan" id="scanPane" role="tabpanel" aria-labelledby="tabScan" hidden>
+    <div class="vid"><video id="scanVideo" playsinline muted></video><div class="reticle" aria-hidden="true"></div></div>
+    <p class="smsg" id="scanMsg" role="status" aria-live="polite">Point the camera at the barcode on the package.</p>
+    <div class="namerow"><div><label for="scanCode">Barcode number</label><input id="scanCode" type="text" inputmode="numeric" maxlength="14" placeholder="e.g. 044000032029" autocomplete="off"></div><button type="button" class="ghost" id="scanGo">Look up</button></div>
+  </div>
 </div></dialog>
 
 <dialog class="modal" id="edlg" aria-labelledby="editH"><div class="pad">
@@ -273,7 +291,7 @@ const $ = id => document.getElementById(id);
 const dayKey = (d = new Date()) => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
 const nonNeg = v => typeof v === 'number' && isFinite(v) && v >= 0;
 let S = { limit: 2000, pmin: 120, pmax: 160, log: [], hist: [], day: dayKey() };
-const MAXH = 100;
+const MAXH = 500;
 let storeOK = true, hadLocal = false, dirty = false, showAll = false, lastAdded = null;
 const openIds = new Set();
 
@@ -427,7 +445,7 @@ const buildItem = (d, id, t) => ({ id, name: d.name, cal: d.cal, pro: d.pro, ...
 
 // Log a food
 const addF = mkForm('f', 'fErr', 'moreN'), dlg = $('dlg');
-const resetForm = () => { $('add').reset(); clearErr(addF); addF.more.open = true; };
+const resetForm = () => { $('add').reset(); clearErr(addF); addF.more.open = true; setTab('log'); };
 dlg.addEventListener('close', resetForm);
 $('dlgClose').addEventListener('click', () => { closeD(dlg); resetForm(); });
 $('fab').addEventListener('click', () => openD(dlg, addF.name));
@@ -495,7 +513,7 @@ function parseFood(f) {
   const per = (ks, d = 1) => { for (const k of ks) if (by[k] !== undefined) return +(by[k] * size / 100).toFixed(d); };
   const name = titleCase(String(f.description || '').trim()).slice(0, 80), cal = per(NUMS.cal, 0);
   if (!name || cal === undefined) return null;
-  const h = { name, cal, pro: per(NUMS.pro) ?? 0, brand: String(f.brandName || f.brandOwner || '').trim() };
+  const h = { name, cal, pro: per(NUMS.pro) ?? 0, brand: String(f.brandName || f.brandOwner || '').trim(), gtin: String(f.gtinUpc || '').replace(/\D/g, '').replace(/^0+/, '') };
   for (const k of ['carbs', 'fat', 'fiber', 'sugar', 'sodium']) { const v = per(NUMS[k], k === 'sodium' ? 0 : 1); if (v !== undefined) h[k] = v; }
   const house = String(f.householdServingFullText || '').trim();
   h.note = (house ? house + ' (' + r1(size) + ' ' + u + ')' : r1(size) + ' ' + u);
@@ -579,9 +597,10 @@ function setupCombo(F, P) {
     show(list.length ? [{ list, src: 'hist' }] : [{ msg: 'Nothing logged yet. Foods you log will show up here.' }]);
     if (first) { const b = menu.querySelector('button'); if (b) b.focus(); }
   };
+  const mineFor = q => { const ws = q.toLowerCase().split(/\s+/).filter(Boolean); return histList().filter(h => ws.every(w => h.k.includes(w))).slice(0, 8); };
   async function lookup(q) {
     const my = ++token, lq = q.toLowerCase(); lastQ = q;
-    const mine = histList().filter(h => h.k.includes(lq)).slice(0, 3);
+    const mine = mineFor(q);
     const head = mine.length ? [{ title: 'Logged before', list: mine, src: 'hist' }] : [];
     show([...head, { title: 'Food database', msg: 'Searching…' }]);
     try {
@@ -608,8 +627,10 @@ function setupCombo(F, P) {
   }
   btn.addEventListener('click', () => { token++; menu.hidden ? openHistory(false) : close(false); });
   F.name.addEventListener('input', () => {
-    clearTimeout(timer); const q = F.name.value.trim();
-    if (q.length < 3) { token++; if (!menu.hidden) close(false); return; }
+    clearTimeout(timer); const q = F.name.value.trim(); token++;
+    const mine = q ? mineFor(q) : [], head = mine.length ? [{ title: 'Logged before', list: mine, src: 'hist' }] : [];
+    if (q.length < 3) { if (head.length) show(head); else if (!menu.hidden) close(false); return; }
+    if (head.length) show([...head, { title: 'Food database', msg: 'Searching…' }]); else if (!menu.hidden) close(false);
     timer = setTimeout(() => lookup(q), 450);
   });
   menu.addEventListener('click', e => {
@@ -642,6 +663,98 @@ function setupCombo(F, P) {
   dl.addEventListener('close', () => { token++; clearTimeout(timer); close(false); });
 }
 setupCombo(addF, 'f'); setupCombo(editF, 'e');
+
+// Scan food: read a barcode with the camera (or a typed number), look it up, and fill the form
+const tabs = { log: $('tabLog'), scan: $('tabScan') }, scanPane = $('scanPane'), vid = $('scanVideo'), smsg = $('scanMsg'), codeIn = $('scanCode');
+let scanGen = 0, scanStream = null, scanTimer = null, scanBusy = false, lastCode = '', lastAt = 0;
+const say = (t, bad) => { smsg.textContent = t; smsg.classList.toggle('bad', !!bad); };
+function stopScan() {
+  scanGen++; clearInterval(scanTimer); scanTimer = null; scanBusy = false;
+  if (scanStream) { scanStream.getTracks().forEach(t => t.stop()); scanStream = null; }
+  vid.srcObject = null;
+}
+function setTab(which, focus) {
+  const scan = which === 'scan';
+  for (const k in tabs) { const on = k === which; tabs[k].setAttribute('aria-selected', String(on)); tabs[k].tabIndex = on ? 0 : -1; }
+  $('add').hidden = scan; scanPane.hidden = !scan;
+  if (focus) tabs[which].focus();
+  if (scan) startScan(); else stopScan();
+}
+tabs.log.addEventListener('click', () => setTab('log'));
+tabs.scan.addEventListener('click', () => setTab('scan'));
+for (const k in tabs) tabs[k].addEventListener('keydown', e => {
+  if (e.key === 'ArrowRight' || e.key === 'ArrowLeft' || e.key === 'Home' || e.key === 'End') { e.preventDefault(); setTab(k === 'log' ? 'scan' : 'log', true); }
+});
+const loadZX = () => window.ZXing ? Promise.resolve() : new Promise((ok, no) => {
+  const el = document.createElement('script'); el.src = 'https://cdn.jsdelivr.net/npm/@zxing/library@0.21.3/umd/index.min.js';
+  el.onload = ok; el.onerror = () => no(new Error('zx')); document.head.appendChild(el);
+});
+async function makeDetector() {
+  if ('BarcodeDetector' in window) {
+    try { const d = new window.BarcodeDetector({ formats: ['ean_13', 'ean_8', 'upc_a', 'upc_e'] }); return async () => { const r = await d.detect(vid); return r[0] ? r[0].rawValue : null; }; } catch (e) { /* fall through to ZXing */ }
+  }
+  await loadZX();
+  const Z = window.ZXing, hints = new Map(), reader = new Z.MultiFormatReader(), cv = document.createElement('canvas'), cx = cv.getContext('2d', { willReadFrequently: true });
+  hints.set(Z.DecodeHintType.POSSIBLE_FORMATS, [Z.BarcodeFormat.EAN_13, Z.BarcodeFormat.EAN_8, Z.BarcodeFormat.UPC_A, Z.BarcodeFormat.UPC_E]);
+  hints.set(Z.DecodeHintType.TRY_HARDER, true); reader.setHints(hints);
+  return async () => {
+    if (!vid.videoWidth) return null;
+    cv.width = vid.videoWidth; cv.height = vid.videoHeight; cx.drawImage(vid, 0, 0);
+    try { return reader.decode(new Z.BinaryBitmap(new Z.HybridBinarizer(new Z.HTMLCanvasElementLuminanceSource(cv)))).getText(); } catch (e) { return null; }
+  };
+}
+async function startScan() {
+  stopScan(); const gen = scanGen; say('Starting camera…');
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { say('The camera isn’t available here. Type the barcode number below.', true); return; }
+  let stream;
+  try { stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' } }, audio: false }); }
+  catch (e) { if (gen === scanGen) say('Camera access was blocked. Allow it in your browser settings, or type the barcode number below.', true); return; }
+  if (gen !== scanGen) { stream.getTracks().forEach(t => t.stop()); return; }
+  scanStream = stream; vid.srcObject = stream;
+  try { await vid.play(); } catch (e) { /* the browser may start it on its own */ }
+  let detect;
+  try { detect = await makeDetector(); } catch (e) { if (gen === scanGen) say('Couldn’t start the scanner. Type the barcode number below.', true); return; }
+  if (gen !== scanGen) return;
+  say('Point the camera at the barcode on the package.');
+  scanTimer = setInterval(async () => {
+    if (scanBusy || gen !== scanGen) return;
+    scanBusy = true;
+    try { const c = await detect(); if (c && gen === scanGen) await onCode(c); } catch (e) { /* keep scanning */ }
+    scanBusy = false;
+  }, 300);
+}
+async function findByCode(code) {
+  if (!FOOD_API) throw new Error('noapi');
+  const res = await fetch(FOOD_API.replace(/\/$/, '') + '/search?q=' + encodeURIComponent(code));
+  if (res.status === 429) throw new Error('limit');
+  if (!res.ok) throw new Error('http');
+  const j = await res.json(), want = code.replace(/^0+/, '');
+  for (const f of j.foods || []) { const h = parseFood(f); if (h && h.gtin && h.gtin === want) return h; }
+  return null;
+}
+async function onCode(raw) {
+  const code = String(raw).replace(/\D/g, '');
+  if (!/^\d{8,14}$/.test(code) || (code === lastCode && Date.now() - lastAt < 4000)) return;
+  lastCode = code; lastAt = Date.now(); codeIn.value = code;
+  const gen = scanGen; say('Looking up ' + code + '…');
+  try {
+    const h = await findByCode(code);
+    if (gen !== scanGen && scanStream) return;
+    if (!h) { say('No product found for ' + code + '. Scan again, or switch to Log food and enter it yourself.', true); lastAt = Date.now(); return; }
+    setTab('log');
+    clearErr(addF);
+    addF.name.value = h.name; addF.cal.value = h.cal; addF.pro.value = h.pro;
+    for (const [n] of NUT) addF.nut[n].value = nonNeg(h[n]) ? h[n] : '';
+    $('fHint').textContent = 'Scanned ' + code + '. From USDA FoodData Central. Values are for ' + h.note + '. Set Quantity for more.';
+    addF.qty.focus(); addF.qty.select();
+  } catch (e) {
+    say(e && e.message === 'noapi' ? 'Barcode lookup isn’t set up in this copy of the app.' : e && e.message === 'limit' ? 'The food database is busy. Try again in a minute.' : 'Couldn’t reach the food database. Try again.', true);
+    lastAt = 0;
+  }
+}
+$('scanGo').addEventListener('click', () => { lastCode = ''; const c = codeIn.value.replace(/\D/g, ''); if (/^\d{8,14}$/.test(c)) onCode(c); else say('Enter the 8 to 14 digit number printed under the barcode.', true); });
+codeIn.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); $('scanGo').click(); } });
+
 
 // Toast with undo
 let toastTimer, undoFn = null;
