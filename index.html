@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="dark">
 <title>Calorie &amp; Protein Tracker</title>
-<meta name="claude:search" content="A dark neon arcade calorie and protein tracker. Set a daily calorie limit and a protein range, log foods with quantity and nutrition (looked up in USDA FoodData Central), edit or remove them, and watch a calorie ring and protein bar update. Also called a food diary or macro tracker.">
+<meta name="claude:search" content="A dark neon arcade calorie and protein tracker. Set a daily calorie limit and a protein range, log foods with quantity and nutrition (looked up in USDA FoodData Central, Open Food Facts and fatsecret), edit or remove them, and watch a calorie ring and protein bar update. Also called a food diary or macro tracker.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;600;700;800&display=swap" rel="stylesheet">
@@ -17,12 +17,43 @@
 --green:#39ff88;--orange:#ff9f1c;--blue:#3db8ff;--red:#ff4d6d;--on-neon:#000;
 --radius-md:12px;--radius-lg:20px;--pill:999px;
 --glow-blue:0 0 8px #3db8ff80;--glow-green:0 0 14px #39ff8866;--glow-orange:0 0 14px #ff9f1c66;--glow-red:0 0 14px #ff4d6d66;--glow-dialog:0 0 16px #3db8ff80;--lift:0 16px 48px #000c;
---fab:64px;--fab-edge:24px}
+--fab:64px;--fab-edge:24px;--nav:64px}
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
 html{background:var(--bg)}
 body{margin:0;min-height:100vh;color:var(--ink);font:500 18px/28px Archivo,"Helvetica Neue",Arial,sans-serif;overflow-x:clip;background-color:var(--bg);background-image:radial-gradient(1px 1px at 20px 30px,#ffffffb3 99%,#0000),radial-gradient(1px 1px at 140px 90px,#ffffff80 99%,#0000),radial-gradient(1.5px 1.5px at 90px 170px,#ffffff99 99%,#0000),radial-gradient(1px 1px at 210px 200px,#ffffff66 99%,#0000);background-size:240px 240px}
 h1,h2,h3,p{margin:0}
+.nav{position:sticky;top:0;z-index:20;padding-top:env(safe-area-inset-top);background:#080b1ae6;-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);border-bottom:1px solid var(--track)}
+.navin{max-width:928px;margin:0 auto;padding:8px 24px;display:flex;gap:8px;min-height:var(--nav)}
+.ni{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:0 20px;border-radius:var(--pill);color:var(--mute);text-decoration:none;font:700 18px/24px Archivo,"Helvetica Neue",Arial,sans-serif;border:2px solid transparent}
+.ni svg{width:24px;height:24px;flex:none}
+.ni:hover{color:var(--ink);background:var(--track)}
+.ni[aria-current=page]{color:var(--blue);background:var(--track);border-color:var(--blue)}
+.ni:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+@media(max-width:599px){:root{--nav:68px}.navin{padding:6px 12px;gap:6px}.ni{flex:1;flex-direction:column;gap:2px;min-height:56px;padding:0 8px;border-radius:16px;font-size:16px;line-height:20px}}
+.seg.s3{grid-template-columns:repeat(3,minmax(0,1fr))}
+.seg.s3 button{padding:0 8px}
+.week{list-style:none;margin:16px 0 0;padding:0;display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
+.wd{display:grid;justify-items:center;align-content:start;gap:4px;padding:8px 0;border-radius:var(--radius-md);border:2px solid transparent;text-align:center}
+.wd.today{background:var(--track);border-color:var(--blue)}
+.wd .dn{color:var(--mute);font-size:16px;line-height:24px;font-weight:600}
+.wd .dd{font-size:16px;line-height:24px;font-weight:700}
+.wd .mk{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;border:2px solid var(--edge);color:var(--mute);font-weight:700}
+.wd .mk svg{width:20px;height:20px}
+.wd.met .mk{background:#39ff8826;border-color:var(--green);color:var(--green)}
+.wd.miss .mk{background:#ff4d6d26;border-color:var(--red);color:var(--red)}
+.wd.future{opacity:.45}
+.wd .dc{font-size:14px;line-height:20px;color:var(--mute);font-variant-numeric:tabular-nums}
+@media(max-width:479px){.wd .dc{display:none}}
+.wsum{margin-top:12px;color:var(--mute);font-size:16px;line-height:24px}
+.ins{list-style:none;margin:16px 0 0;padding:0;display:grid;gap:24px}
+.flaw{font-weight:600;color:var(--ink)}
+.bubble{position:relative;margin:16px 0 0 8px;padding:12px 16px;border:2px solid var(--blue);border-radius:16px;background:var(--inset)}
+.bubble::before{content:"";position:absolute;left:22px;top:-9px;width:14px;height:14px;background:var(--inset);border-left:2px solid var(--blue);border-top:2px solid var(--blue);transform:rotate(45deg)}
+.bubble b{display:block;color:var(--blue);font-size:16px;line-height:24px}
+.bubble p{color:var(--ink)}
+.good{margin-top:12px;color:var(--green);font-weight:700}
+.note{margin-top:16px;color:var(--mute);font-size:16px;line-height:24px}
 .top,.wrap{max-width:928px;margin:0 auto;padding-inline:24px}
 .top{display:flex;align-items:center;justify-content:space-between;gap:12px;padding-top:24px;padding-bottom:8px}
 h1{font-size:28px;line-height:36px;font-weight:800;text-wrap:balance}
@@ -119,7 +150,7 @@ li.new{animation:flash 1s ease}
 .toast.on{transform:translate(-50%,0);opacity:1;visibility:visible}
 .toast span{overflow-wrap:anywhere}
 .toast button{background:none;border:0;box-shadow:none;color:var(--blue);text-decoration:underline;text-underline-offset:3px;min-height:44px;padding:0 8px;flex:none}
-.mini{position:fixed;left:50%;top:max(10px,env(safe-area-inset-top));transform:translate(-50%,-160%);visibility:hidden;max-width:calc(100vw - 24px);display:flex;align-items:center;gap:8px;padding:8px 20px;border-radius:var(--pill);background:var(--surface);border:1px solid var(--edge);box-shadow:var(--lift);font-size:16px;line-height:24px;font-weight:700;white-space:nowrap;z-index:7;transition:transform .25s ease,visibility .25s}
+.mini{position:fixed;left:50%;top:calc(var(--nav) + env(safe-area-inset-top) + 10px);transform:translate(-50%,-160%);visibility:hidden;max-width:calc(100vw - 24px);display:flex;align-items:center;gap:8px;padding:8px 20px;border-radius:var(--pill);background:var(--surface);border:1px solid var(--edge);box-shadow:var(--lift);font-size:16px;line-height:24px;font-weight:700;white-space:nowrap;z-index:7;transition:transform .25s ease,visibility .25s}
 .mini.on{transform:translate(-50%,0);visibility:visible}
 .mini i{width:10px;height:10px;border-radius:50%;background:var(--z);box-shadow:var(--g);flex:none}
 .mini span{overflow:hidden;text-overflow:ellipsis}
@@ -146,6 +177,8 @@ dialog.modal[open]::backdrop{background:#000c;-webkit-backdrop-filter:blur(6px);
 .menu button:hover,.menu button:focus-visible{background:var(--track);filter:none}
 .menu small{font-size:16px;line-height:24px;font-weight:500;color:var(--mute)}
 .menu .mh{padding:8px 12px 2px;font-size:16px;line-height:24px;font-weight:600;color:var(--mute)}
+.menu .attr{padding:4px 12px 8px;font-size:16px;line-height:24px;color:var(--mute)}
+.menu .attr a{color:inherit;text-decoration:underline}
 .menu .none{padding:12px;color:var(--mute);font-size:16px;line-height:24px}
 .seg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px;padding:4px;background:var(--inset);border:2px solid var(--edge);border-radius:var(--pill)}
 .seg button{min-height:44px;padding:0 16px;background:transparent;color:var(--mute);border:0;box-shadow:none;border-radius:var(--pill);font:700 18px/24px Archivo,"Helvetica Neue",Arial,sans-serif}
@@ -172,6 +205,11 @@ details .opt{margin-top:4px}
 </style>
 </head>
 <body>
+<nav class="nav" aria-label="Main"><div class="navin">
+  <a class="ni" id="navHome" href="#home" aria-current="page"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 11l8-7 8 7"/><path d="M6 10v9a1 1 0 0 0 1 1h3v-5h4v5h3a1 1 0 0 0 1-1v-9"/></svg><span>Home</span></a>
+  <a class="ni" id="navProgress" href="#progress"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19h16"/><path d="M6 15l4-4 3 3 5-6"/><path d="M15 8h3v3"/></svg><span>Progress</span></a>
+</div></nav>
+<div id="viewHome">
 <header class="top">
   <div><h1>Calorie &amp; protein tracker</h1><p class="date" id="today"></p></div>
   <button class="icon" id="gear" type="button" aria-label="Settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg></button>
@@ -213,6 +251,21 @@ details .opt{margin-top:4px}
     <p class="notice" id="storeWarn" hidden>This browser is blocking storage, so your log lasts only until the page closes.</p>
   </section>
 </main>
+</div>
+<section class="wrap" id="viewProgress" hidden aria-labelledby="progH">
+  <div><h1 id="progH">Progress</h1><p class="date">Your history over time</p></div>
+  <div class="seg s3" role="tablist" aria-label="Progress views">
+    <button type="button" role="tab" id="pvWeek" aria-selected="true" aria-controls="pWeek">Week</button>
+    <button type="button" role="tab" id="pvMonth" aria-selected="false" aria-controls="pMonth" tabindex="-1">Month</button>
+    <button type="button" role="tab" id="pvYear" aria-selected="false" aria-controls="pYear" tabindex="-1">Year</button>
+  </div>
+  <div class="wrap-in" id="pWeek" role="tabpanel" aria-labelledby="pvWeek" style="display:grid;gap:24px">
+    <div class="tile"><h2>This week</h2><p class="sub" id="weekRange"></p><ol class="week" id="weekDays"></ol><p class="wsum" id="weekSum"></p></div>
+    <div class="tile"><h2 id="insH">Your week</h2><div id="insBody"></div></div>
+  </div>
+  <div class="tile" id="pMonth" role="tabpanel" aria-labelledby="pvMonth" hidden><h2>Month</h2><p class="empty" style="display:block">This view is coming soon.</p></div>
+  <div class="tile" id="pYear" role="tabpanel" aria-labelledby="pvYear" hidden><h2>Year</h2><p class="empty" style="display:block">This view is coming soon.</p></div>
+</section>
 
 <button class="fab" id="fab" type="button" aria-label="Log food"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M12 4v16M4 12h16"/></svg></button>
 <div class="toast" id="toast" role="status" aria-live="polite"><span id="toastMsg"></span><button type="button" id="undo">Undo</button></div>
@@ -290,7 +343,7 @@ const K = 'calorie-protein-tracker.v1';
 const $ = id => document.getElementById(id);
 const dayKey = (d = new Date()) => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
 const nonNeg = v => typeof v === 'number' && isFinite(v) && v >= 0;
-let S = { limit: 2000, pmin: 120, pmax: 160, log: [], hist: [], day: dayKey() };
+let S = { limit: 2000, pmin: 120, pmax: 160, log: [], hist: [], days: {}, day: dayKey() };
 const MAXH = 500;
 let storeOK = true, hadLocal = false, dirty = false, showAll = false, lastAdded = null;
 const openIds = new Set();
@@ -301,6 +354,10 @@ const apply = r => {
     if (nonNeg(r.pmin) && nonNeg(r.pmax) && r.pmin <= r.pmax) { S.pmin = r.pmin; S.pmax = r.pmax; }
     if (Array.isArray(r.log)) S.log = r.log.filter(x => x && typeof x.name === 'string' && nonNeg(x.cal) && nonNeg(x.pro));
     if (Array.isArray(r.hist)) S.hist = r.hist.filter(h => h && typeof h.name === 'string' && nonNeg(h.cal) && nonNeg(h.pro)).slice(0, MAXH).map(h => ({ ...h, k: h.name.toLowerCase() }));
+    if (r.days && typeof r.days === 'object' && !Array.isArray(r.days)) {
+      S.days = {};
+      for (const k of Object.keys(r.days)) { const d = r.days[k]; if (/^\d{4}-\d{2}-\d{2}$/.test(k) && d && nonNeg(d.cal) && nonNeg(d.limit) && Array.isArray(d.items)) S.days[k] = { limit: d.limit, pmin: nonNeg(d.pmin) ? d.pmin : 0, pmax: nonNeg(d.pmax) ? d.pmax : 0, cal: d.cal, pro: nonNeg(d.pro) ? d.pro : 0, items: d.items.filter(x => x && nonNeg(x.c)).slice(0, 60) }; }
+    }
     if (typeof r.day === 'string') S.day = r.day;
   }
 };
@@ -310,7 +367,21 @@ try { const raw = localStorage.getItem(K); if (raw) { hadLocal = true; apply(JSO
 const idb = () => new Promise((res, rej) => { try { const q = indexedDB.open('cpt', 1); q.onupgradeneeded = () => q.result.createObjectStore('kv'); q.onsuccess = () => res(q.result); q.onerror = () => rej(q.error); } catch (e) { rej(e); } });
 const idbGet = () => idb().then(db => new Promise((res, rej) => { const q = db.transaction('kv').objectStore('kv').get(K); q.onsuccess = () => res(q.result); q.onerror = () => rej(q.error); }));
 const idbPut = v => idb().then(db => new Promise((res, rej) => { const t = db.transaction('kv', 'readwrite'); t.objectStore('kv').put(v, K); t.oncomplete = res; t.onerror = () => rej(t.error); })).catch(() => {});
+// Keep a small record of each day's totals and entries, so Progress can look back after the log is cleared
+const MAXD = 120;
+function snapshot() {
+  if (!S.log.length) return;
+  const old = S.days[S.day], live = S.day === dayKey() || !old;
+  S.days[S.day] = {
+    limit: live ? S.limit : old.limit, pmin: live ? S.pmin : old.pmin, pmax: live ? S.pmax : old.pmax,
+    cal: r1(S.log.reduce((a, x) => a + x.cal, 0)), pro: r1(S.log.reduce((a, x) => a + x.pro, 0)),
+    items: S.log.slice(-60).map(x => ({ n: x.name, c: x.cal, p: x.pro, t: x.t })),
+  };
+  const keys = Object.keys(S.days).sort();
+  while (keys.length > MAXD) delete S.days[keys.shift()];
+}
 const save = () => {
+  snapshot();
   dirty = true;
   const str = JSON.stringify(S);
   try { localStorage.setItem(K, str); } catch (e) { storeOK = false; }
@@ -513,32 +584,52 @@ function parseFood(f) {
   const per = (ks, d = 1) => { for (const k of ks) if (by[k] !== undefined) return +(by[k] * size / 100).toFixed(d); };
   const name = titleCase(String(f.description || '').trim()).slice(0, 80), cal = per(NUMS.cal, 0);
   if (!name || cal === undefined) return null;
-  const h = { name, cal, pro: per(NUMS.pro) ?? 0, brand: String(f.brandName || f.brandOwner || '').trim(), gtin: String(f.gtinUpc || '').replace(/\D/g, '').replace(/^0+/, '') };
+  const h = { src: 'usda', name, cal, pro: per(NUMS.pro) ?? 0, brand: String(f.brandName || f.brandOwner || '').trim(), gtin: String(f.gtinUpc || '').replace(/\D/g, '').replace(/^0+/, '') };
   for (const k of ['carbs', 'fat', 'fiber', 'sugar', 'sodium']) { const v = per(NUMS[k], k === 'sodium' ? 0 : 1); if (v !== undefined) h[k] = v; }
   const house = String(f.householdServingFullText || '').trim();
   h.note = (house ? house + ' (' + r1(size) + ' ' + u + ')' : r1(size) + ' ' + u);
   return h;
+}
+// Where a food came from, for the dropdown and the note under the name field
+const SRC = { usda: 'USDA', off: 'Open Food Facts', fs: 'fatsecret', est: 'Claude' };
+const fromTxt = src => src === 'off' ? 'Open Food Facts, a community database, so check it against the label' : src === 'fs' ? 'fatsecret' : 'USDA FoodData Central';
+// The proxy sends foods already scaled to one serving. Check each one before trusting it.
+function cleanFood(f) {
+  const n = v => { if (v === '' || v == null) return undefined; v = Number(v); return isFinite(v) && v >= 0 ? v : undefined; };
+  const cal = n(f && f.cal); if (cal === undefined || !f.name) return null;
+  const h = { src: SRC[f.src] && f.src !== 'est' ? f.src : 'usda', name: String(f.name).slice(0, 80), cal: Math.round(cal), pro: n(f.pro) ?? 0, brand: String(f.brand || '').slice(0, 60), gtin: String(f.gtin || '').replace(/\D/g, '').replace(/^0+/, ''), note: String(f.note || '1 serving').slice(0, 60), generic: !!f.generic };
+  for (const k of ['carbs', 'fat', 'fiber', 'sugar', 'sodium']) { const v = n(f[k]); if (v !== undefined) h[k] = v; }
+  return h;
+}
+// Newer proxy: /v2/... searches USDA, Open Food Facts and fatsecret together. An older proxy only has /search (USDA).
+async function askProxy(path, q, signal) {
+  const base = FOOD_API.replace(/\/$/, '');
+  let res = await fetch(base + '/v2/' + path + encodeURIComponent(q), { signal }), legacy = false;
+  if (res.status === 404) { legacy = true; res = await fetch(base + '/search?q=' + encodeURIComponent(q), { signal }); }
+  if (res.status === 429) throw new Error('limit');
+  if (!res.ok) throw new Error('http');
+  return { j: await res.json(), legacy };
 }
 let searchCtl = null;
 async function searchFoods(q) {
   if (searchCtl) searchCtl.abort();
   const ctl = searchCtl = new AbortController();
   if (!FOOD_API) throw new Error('noapi');
-  const res = await fetch(FOOD_API.replace(/\/$/, '') + '/search?q=' + encodeURIComponent(q), { signal: ctl.signal });
-  if (res.status === 429) throw new Error('limit');
-  if (!res.ok) throw new Error('http');
-  const j = await res.json(), seen = new Set(), out = [];
+  const { j, legacy } = await askProxy('search?q=', q, ctl.signal);
+  const seen = new Set(), out = [];
   for (const f of j.foods || []) {
-    const h = parseFood(f); if (!h) continue;
+    const h = legacy ? parseFood(f) : cleanFood(f); if (!h) continue;
     const id = h.name + '|' + h.brand + '|' + h.note; if (seen.has(id)) continue;
     seen.add(id); h.i = out.length; out.push(h);
   }
-  // USDA matches the word anywhere ("McFlurry with Oreo"). Put names that start with what was typed first.
+  // Databases match the word anywhere ("McFlurry with Oreo"). Put names that start with what was typed first,
+  // and plain foods (apple, chicken breast) ahead of packaged ones that only contain the word.
   const lq = q.toLowerCase().trim(), words = lq.split(/\s+/);
   const score = h => {
     const nm = h.name.toLowerCase(), at = nm.indexOf(lq);
     let sc = nm.startsWith(lq) ? 100 : at > 0 && /[^a-z0-9]/.test(nm[at - 1]) ? 60 : words.every(w => nm.includes(w)) ? 30 : 0;
     if (nm.startsWith(lq) && (nm.length === lq.length || /[^a-z0-9]/.test(nm[lq.length]))) sc += 20;
+    if (h.generic && sc >= 60) sc += 12;
     return sc - Math.max(at, 0) * 0.5 - nm.length * 0.02 - h.i * 0.3;
   };
   return out.sort((a, b) => score(b) - score(a)).slice(0, 8);
@@ -585,9 +676,16 @@ function setupCombo(F, P) {
       for (const h of sec.list || []) {
         items.push({ h, src: sec.src });
         const sub = sec.src === 'db' || sec.src === 'est'
-          ? (h.brand ? h.brand + ' · ' : '') + fc(h.cal) + ' cal · ' + fg(h.pro) + ' protein · per ' + h.note
+          ? (h.brand ? h.brand + ' · ' : '') + fc(h.cal) + ' cal · ' + fg(h.pro) + ' protein · per ' + h.note + (sec.src === 'db' && h.src ? ' · ' + SRC[h.src] : '')
           : fc(h.cal) + ' cal · ' + fg(h.pro) + ' protein';
         html += '<button type="button" role="menuitem" data-i="' + (items.length - 1) + '"><span>' + esc(h.name) + '</span><small>' + esc(sub) + '</small></button>';
+      }
+      if (sec.src === 'db' && (sec.list || []).length) {
+        const used = new Set(sec.list.map(h => h.src)), bits = [];
+        if (used.has('usda')) bits.push('USDA FoodData Central');
+        if (used.has('off')) bits.push('Open Food Facts (ODbL)');
+        if (used.has('fs')) bits.push('<a href="https://www.fatsecret.com" target="_blank" rel="noopener">Powered by fatsecret</a>');
+        html += '<p class="attr">' + bits.join(' · ') + '</p>';
       }
     }
     menu.innerHTML = html; menu.hidden = false; btn.setAttribute('aria-expanded', 'true');
@@ -643,7 +741,7 @@ function setupCombo(F, P) {
     F.name.value = h.name; F.cal.value = h.cal; F.pro.value = h.pro;
     for (const [n] of NUT) F.nut[n].value = nonNeg(h[n]) ? h[n] : '';
     clearErr(F);
-    if (it.src === 'db') hint.textContent = 'From USDA FoodData Central. Values are for ' + h.note + '. Set Quantity for more.';
+    if (it.src === 'db') hint.textContent = 'From ' + fromTxt(h.src) + '. Values are for ' + h.note + '. Set Quantity for more.';
     else if (it.src === 'est') hint.textContent = 'Estimated by Claude, not from a database. Values are for ' + h.note + '. Check them.';
     close(false); F.qty.focus(); F.qty.select();
   });
@@ -725,10 +823,9 @@ async function startScan() {
 }
 async function findByCode(code) {
   if (!FOOD_API) throw new Error('noapi');
-  const res = await fetch(FOOD_API.replace(/\/$/, '') + '/search?q=' + encodeURIComponent(code));
-  if (res.status === 429) throw new Error('limit');
-  if (!res.ok) throw new Error('http');
-  const j = await res.json(), want = code.replace(/^0+/, '');
+  const { j, legacy } = await askProxy('barcode?code=', code);
+  if (!legacy) return cleanFood(j.food);
+  const want = code.replace(/^0+/, '');
   for (const f of j.foods || []) { const h = parseFood(f); if (h && h.gtin && h.gtin === want) return h; }
   return null;
 }
@@ -745,7 +842,7 @@ async function onCode(raw) {
     clearErr(addF);
     addF.name.value = h.name; addF.cal.value = h.cal; addF.pro.value = h.pro;
     for (const [n] of NUT) addF.nut[n].value = nonNeg(h[n]) ? h[n] : '';
-    $('fHint').textContent = 'Scanned ' + code + '. From USDA FoodData Central. Values are for ' + h.note + '. Set Quantity for more.';
+    $('fHint').textContent = 'Scanned ' + code + '. From ' + fromTxt(h.src) + '. Values are for ' + h.note + '. Set Quantity for more.';
     addF.qty.focus(); addF.qty.select();
   } catch (e) {
     say(e && e.message === 'noapi' ? 'Barcode lookup isn’t set up in this copy of the app.' : e && e.message === 'limit' ? 'The food database is busy. Try again in a minute.' : 'Couldn’t reach the food database. Try again.', true);
@@ -821,6 +918,7 @@ rb.addEventListener('click', () => {
   }
   disarm();
   const prev = S.log, prevDay = S.day;
+  if (S.day === dayKey()) delete S.days[S.day];
   S.log = []; S.day = dayKey(); showAll = false; save(); render();
   closeD(sdlg);
   toast('Day reset · targets kept', () => { S.log = prev; S.day = prevDay; });
@@ -837,7 +935,150 @@ try {
 } catch (e) {}
 
 document.addEventListener('visibilitychange', () => { if (document.hidden) { if (dirty) save(); } else render(); });
-fillTargets(); render();
+snapshot(); fillTargets(); render();
+
+
+// Progress: week view with a check or an x for each day, plus tips drawn from the person's own entries
+const DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'], DAYS_LONG = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+const ICON_OK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
+const ICON_NO = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>';
+const dayOfKey = k => { const [y, m, d] = k.split('-').map(Number); return new Date(y, m - 1, d); };
+const listJoin = a => a.length < 2 ? a.join('') : a.slice(0, -1).join(', ') + ' and ' + a[a.length - 1];
+const clock = t => new Date(t).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+const LATE = 19; // entries logged at or after 7 pm count as late
+function weekDays() {
+  const now = new Date(), start = new Date(now.getFullYear(), now.getMonth(), now.getDate() - now.getDay()), todayK = dayKey(now), out = [];
+  for (let i = 0; i < 7; i++) {
+    const d = new Date(start.getFullYear(), start.getMonth(), start.getDate() + i), k = dayKey(d), rec = S.days[k];
+    const logged = !!(rec && rec.items.length), met = logged && rec.cal <= rec.limit;
+    out.push({ k, d, i, rec, logged, met, today: k === todayK, future: k > todayK });
+  }
+  return out;
+}
+// Each finding is { score, flaw, tip }: what the data shows, then a suggestion that uses that same data
+function buildInsights(week) {
+  const logged = week.filter(x => x.logged), missed = logged.filter(x => !x.met), met = logged.filter(x => x.met), out = [];
+  const lim = x => x.rec.limit, over = x => x.rec.cal - x.rec.limit, nm = x => DAYS_LONG[x.i];
+  const avgOver = Math.round(missed.reduce((a, x) => a + over(x), 0) / missed.length);
+  const lateOf = x => x.rec.items.filter(it => it.t && new Date(it.t).getHours() >= LATE);
+  const share = x => { const l = lateOf(x).reduce((a, it) => a + it.c, 0); return x.rec.cal > 0 ? l / x.rec.cal : 0; };
+  // best protein per calorie among foods the person has logged before
+  const pool = S.hist.filter(h => h.cal > 0 && h.pro >= 8).sort((a, b) => b.pro / b.cal - a.pro / a.cal);
+  const pf = pool[0];
+
+  // 1. Most of the day's calories arrive late
+  const lateDays = missed.filter(x => share(x) >= 0.4);
+  if (lateDays.length && lateDays.length >= Math.ceil(missed.length / 2)) {
+    const totLate = lateDays.reduce((a, x) => a + lateOf(x).reduce((b, it) => b + it.c, 0), 0), tot = lateDays.reduce((a, x) => a + x.rec.cal, 0);
+    const pct = Math.round(totLate / tot * 100);
+    const big = lateDays.flatMap(lateOf).sort((a, b) => b.c - a.c)[0];
+    const metShare = met.length ? Math.round(met.reduce((a, x) => a + share(x), 0) / met.length * 100) : null;
+    let tip = 'Try spreading your food across the day instead of saving it for the end: a solid lunch and an afternoon snack can keep you fuller later on. ';
+    tip += 'Your biggest late entry was ' + big.n + ' (' + fc(big.c) + ' cal). Moving something like it to mid-afternoon is an easy first step.';
+    if (metShare !== null && metShare < pct) tip += metShare === 0 ? ' On days you hit your goal, none of your calories were logged that late.' : ' On days you hit your goal, only ' + metShare + '% of your calories were logged after 7 pm.';
+    out.push({ score: 100 + pct / 10, flaw: 'On ' + listJoin(lateDays.map(nm)) + ', ' + pct + '% of your calories were logged after 7 pm.', tip });
+  }
+  // 2. Food starts late in the day
+  const firstH = x => Math.min(...x.rec.items.filter(it => it.t).map(it => new Date(it.t).getHours()), 99);
+  const lateStart = missed.filter(x => firstH(x) >= 12 && firstH(x) < 99);
+  if (lateStart.length && lateStart.length >= Math.ceil(missed.length / 2)) {
+    const first = Math.min(...lateStart.map(x => Math.min(...x.rec.items.filter(it => it.t).map(it => it.t))));
+    const ex = lateStart[0], t0 = Math.min(...ex.rec.items.filter(it => it.t).map(it => it.t));
+    let tip = 'Eating something earlier can take the edge off later hunger. ';
+    tip += pf ? 'You’ve logged ' + pf.name + ' (' + fg(pf.pro) + ' protein for ' + fc(pf.cal) + ' cal). Something like it in the morning keeps you full for the same calories.' : 'A breakfast with some protein in it keeps you full for longer.';
+    out.push({ score: 70, flaw: 'On ' + listJoin(lateStart.map(nm)) + ', your first entry wasn’t logged until after noon' + (lateStart.length === 1 ? ' (' + clock(t0) + ')' : '') + '.', tip });
+  }
+  // 3. One entry carries a big share of the goal
+  const bigs = missed.flatMap(x => x.rec.items.map(it => ({ ...it, x }))).filter(it => it.c >= 0.3 * lim(it.x)).sort((a, b) => b.c - a.c);
+  if (bigs.length) {
+    const it = bigs[0], pct = Math.round(it.c / lim(it.x) * 100), o = over(it.x);
+    const tip = it.c / 2 >= o
+      ? 'Having half of it would have kept ' + nm(it.x) + ' at ' + fc(it.x.rec.cal - it.c / 2) + ' cal, inside your ' + fc(lim(it.x)) + ' goal. A smaller portion, or sharing it, is a good swap.'
+      : 'Splitting it across two sittings, or going for a smaller portion, would take a big bite out of the ' + fc(o) + ' cal you were over.';
+    out.push({ score: 60 + pct / 10, flaw: 'On ' + nm(it.x) + ', ' + it.n + ' was ' + fc(it.c) + ' cal, about ' + pct + '% of your daily goal in one entry.', tip });
+  }
+  // 4. Few, large entries
+  const fewBig = missed.filter(x => x.rec.items.length <= 3 && x.rec.cal / x.rec.items.length >= 550);
+  if (fewBig.length >= Math.ceil(missed.length / 2) && fewBig.length) {
+    const avg = Math.round(fewBig.reduce((a, x) => a + x.rec.cal / x.rec.items.length, 0) / fewBig.length);
+    out.push({ score: 50, flaw: 'On ' + listJoin(fewBig.map(nm)) + ', you logged just ' + (fewBig.length === 1 ? fewBig[0].rec.items.length : 'a few') + ' entries that averaged ' + fc(avg) + ' cal each.', tip: 'Smaller meals spread through the day, plus a snack or two, make it easier to stay satisfied and avoid one very large sitting.' });
+  }
+  // 5. Protein under the minimum on the days that went over
+  const lowPro = missed.filter(x => x.rec.pro < x.rec.pmin);
+  if (lowPro.length && lowPro.length >= Math.ceil(missed.length / 2)) {
+    const avgP = Math.round(lowPro.reduce((a, x) => a + x.rec.pro, 0) / lowPro.length);
+    let tip = 'Protein keeps you fuller for longer, which helps with calories. ';
+    tip += pf ? pf.name + ' from your own list gives ' + fg(pf.pro) + ' for ' + fc(pf.cal) + ' cal. Adding it earlier in the day could close the gap.' : 'Adding a protein-rich food earlier in the day could close the gap.';
+    out.push({ score: 80, flaw: 'On ' + listJoin(lowPro.map(nm)) + ', you averaged ' + avgP + 'g of protein, under your ' + fc(lowPro[0].rec.pmin) + 'g minimum, and still went over on calories.', tip });
+  }
+  // 6. Misses cluster on weekends
+  const wk = x => x.i === 0 || x.i === 6;
+  if (missed.length && missed.every(wk) && met.some(x => !wk(x))) {
+    out.push({ score: 65, flaw: 'Your goal slipped on ' + listJoin(missed.map(nm)) + ', while your weekdays stayed on track.', tip: 'Weekends tend to be less structured. Plan one meal ahead, or leave about ' + fc(Math.max(avgOver, 100)) + ' cal of room for something you’re looking forward to, so the rest of the day can stay simple.' });
+  }
+  // 7. Fallback: how far over, and what would have covered it
+  if (!out.length) {
+    const worst = missed.slice().sort((a, b) => over(b) - over(a))[0];
+    const cover = worst.rec.items.filter(it => it.c >= over(worst)).sort((a, b) => a.c - b.c)[0];
+    const tip = cover ? 'Skipping or halving ' + cover.n + ' (' + fc(cover.c) + ' cal) would have put ' + nm(worst) + ' back within your goal.' : 'Small trims across a few entries add up. Check which of the day’s entries were the biggest and see where a smaller portion would fit.';
+    out.push({ score: 10, flaw: 'On ' + listJoin(missed.map(nm)) + ', you went over your goal by ' + fc(avgOver) + ' cal on average.', tip });
+  }
+  return out.sort((a, b) => b.score - a.score).slice(0, 3);
+}
+function renderProgress() {
+  const week = weekDays(), first = week[0].d, last = week[6].d, fmt = d => d.toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
+  $('weekRange').textContent = fmt(first) + ' – ' + fmt(last);
+  $('weekDays').innerHTML = week.map(x => {
+    const cls = x.logged ? (x.met ? 'met' : 'miss') : x.future ? 'future' : 'none';
+    const label = DAYS_LONG[x.i] + ' ' + fmt(x.d) + ': ' + (x.logged ? (x.met ? 'goal met, ' : 'over the goal, ') + fc(x.rec.cal) + ' of ' + fc(x.rec.limit) + ' calories' + (x.today ? ' so far' : '') : x.future ? 'not yet' : 'nothing logged');
+    return '<li class="wd ' + cls + (x.today ? ' today' : '') + '"' + (x.today ? ' aria-current="date"' : '') + ' title="' + esc(label) + '"><span class="dn">' + DAYS[x.i] + '</span><span class="dd">' + x.d.getDate() + '</span><span class="mk" aria-hidden="true">' + (x.logged ? (x.met ? ICON_OK : ICON_NO) : '–') + '</span><span class="dc" aria-hidden="true">' + (x.logged ? fc(x.rec.cal) : '') + '</span><span class="sr">' + esc(label) + '</span></li>';
+  }).join('');
+  const logged = week.filter(x => x.logged), metN = logged.filter(x => x.met).length;
+  $('weekSum').textContent = logged.length ? metN + ' of ' + logged.length + ' logged ' + (logged.length === 1 ? 'day' : 'days') + ' within your calorie goal.' : '';
+  const body = $('insBody'), head = $('insH');
+  if (!logged.length) { head.textContent = 'Your week'; body.innerHTML = '<p class="note" style="margin-top:12px">Log some food and your week will show up here, along with tips based on how you eat.</p>'; return; }
+  if (metN === logged.length) {
+    const avg = Math.round(logged.reduce((a, x) => a + x.rec.cal, 0) / logged.length), proOk = logged.filter(x => x.rec.pro >= x.rec.pmin && x.rec.pro <= x.rec.pmax).length;
+    head.textContent = 'Nice work';
+    body.innerHTML = '<p class="good">You stayed within your calorie goal on ' + (logged.length === 1 ? 'the day' : 'all ' + logged.length + ' days') + ' you logged this week' + (logged.length === 7 ? '. A perfect week!' : '. Keep it going!') + '</p><p class="note">You averaged ' + fc(avg) + ' cal a day' + (proOk ? ' and landed in your protein range on ' + proOk + ' of ' + logged.length + ' ' + (logged.length === 1 ? 'day' : 'days') : '') + '.</p>';
+    return;
+  }
+  head.textContent = 'What your week says';
+  const ins = buildInsights(week);
+  body.innerHTML = '<ul class="ins">' + ins.map(i => '<li><p class="flaw">' + esc(i.flaw) + '</p><div class="bubble"><b>Tip</b><p>' + esc(i.tip) + '</p></div></li>').join('') + '</ul>' +
+    '<p class="note">Based on when you logged each food, across ' + logged.length + ' logged ' + (logged.length === 1 ? 'day' : 'days') + '.' + (logged.length < 3 ? ' Tips get sharper with more days.' : '') + '</p>';
+}
+const pv = { week: [$('pvWeek'), $('pWeek')], month: [$('pvMonth'), $('pMonth')], year: [$('pvYear'), $('pYear')] };
+function setPV(which, focus) {
+  for (const k in pv) { const on = k === which; pv[k][0].setAttribute('aria-selected', String(on)); pv[k][0].tabIndex = on ? 0 : -1; pv[k][1].hidden = !on; }
+  if (focus) pv[which][0].focus();
+}
+const pvKeys = Object.keys(pv);
+for (const k of pvKeys) {
+  pv[k][0].addEventListener('click', () => setPV(k));
+  pv[k][0].addEventListener('keydown', e => {
+    const i = pvKeys.indexOf(k);
+    if (e.key === 'ArrowRight') { e.preventDefault(); setPV(pvKeys[(i + 1) % 3], true); }
+    else if (e.key === 'ArrowLeft') { e.preventDefault(); setPV(pvKeys[(i + 2) % 3], true); }
+  });
+}
+
+// Top navigation: Home and Progress
+const navLinks = { home: $('navHome'), progress: $('navProgress') };
+function showView(v) {
+  $('viewHome').hidden = v !== 'home'; $('viewProgress').hidden = v !== 'progress'; $('fab').hidden = v !== 'home';
+  for (const k in navLinks) { if (k === v) navLinks[k].setAttribute('aria-current', 'page'); else navLinks[k].removeAttribute('aria-current'); }
+  if (v === 'progress') renderProgress();
+  document.title = v === 'progress' ? 'Progress · Calorie & Protein Tracker' : 'Calorie & Protein Tracker';
+}
+const viewFromHash = () => (location.hash === '#progress' ? 'progress' : 'home');
+for (const k in navLinks) navLinks[k].addEventListener('click', e => {
+  e.preventDefault(); showView(k); window.scrollTo(0, 0);
+  try { history.pushState(null, '', '#' + k); } catch (err) { /* some viewers block history changes */ }
+});
+window.addEventListener('popstate', () => showView(viewFromHash()));
+window.addEventListener('hashchange', () => showView(viewFromHash()));
+showView(viewFromHash());
 
 // Ask the browser to keep this site's data, and rescue the log from the IndexedDB copy if localStorage was wiped
 try { navigator.storage && navigator.storage.persist && navigator.storage.persist().catch(() => {}); } catch (e) {}
