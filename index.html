@@ -274,7 +274,7 @@ details .opt{margin-top:4px}
   <div class="dh"><h2 id="addH">Log a food</h2><button class="icon x" id="dlgClose" type="button" aria-label="Close">×</button></div>
   <div class="seg" role="tablist" aria-label="How to add a food"><button type="button" role="tab" id="tabLog" aria-selected="true" aria-controls="add">Log food</button><button type="button" role="tab" id="tabScan" aria-selected="false" aria-controls="scanPane" tabindex="-1">Scan food</button></div>
   <form class="fields" id="add" novalidate autocomplete="off">
-    <div class="full namerow"><div><label for="fName">Food name</label><div class="combo"><input id="fName" type="text" maxlength="80" placeholder="e.g. Greek yogurt" enterkeyhint="next" autocomplete="off"><button type="button" class="combo-btn" id="fMenuBtn" aria-label="Show foods you have logged before" aria-haspopup="menu" aria-expanded="false" aria-controls="fMenu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button><div class="menu" id="fMenu" role="menu" hidden></div></div></div><div><label for="fQty">Quantity</label><input id="fQty" type="number" inputmode="decimal" min="0" step="any" value="1" enterkeyhint="next"></div></div>
+    <div class="full namerow"><div><label for="fName">Food name</label><div class="combo"><input id="fName" type="text" maxlength="80" placeholder="e.g. Greek yogurt" enterkeyhint="next" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" name="food-lookup"><button type="button" class="combo-btn" id="fMenuBtn" aria-label="Show foods you have logged before" aria-haspopup="menu" aria-expanded="false" aria-controls="fMenu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button><div class="menu" id="fMenu" role="menu" hidden></div></div></div><div><label for="fQty">Quantity</label><input id="fQty" type="number" inputmode="decimal" min="0" step="any" value="1" enterkeyhint="next"></div></div>
     <p class="hint full" id="fHint">Enter values for one item. They’re multiplied by the quantity.</p>
     <div><label for="fCal">Calories</label><div class="unit"><input id="fCal" type="number" inputmode="numeric" min="0" step="any" placeholder="0" enterkeyhint="next"><b>cal</b></div></div>
     <div><label for="fPro">Protein</label><div class="unit"><input id="fPro" type="number" inputmode="decimal" min="0" step="any" placeholder="0" enterkeyhint="done"><b>g</b></div></div>
@@ -300,7 +300,7 @@ details .opt{margin-top:4px}
 <dialog class="modal" id="edlg" aria-labelledby="editH"><div class="pad">
   <div class="dh"><h2 id="editH">Edit food</h2><button class="icon x" id="eClose" type="button" aria-label="Close">×</button></div>
   <form class="fields" id="edit" novalidate autocomplete="off">
-    <div class="full namerow"><div><label for="eName">Food name</label><div class="combo"><input id="eName" type="text" maxlength="80" placeholder="e.g. Greek yogurt" enterkeyhint="next" autocomplete="off"><button type="button" class="combo-btn" id="eMenuBtn" aria-label="Show foods you have logged before" aria-haspopup="menu" aria-expanded="false" aria-controls="eMenu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button><div class="menu" id="eMenu" role="menu" hidden></div></div></div><div><label for="eQty">Quantity</label><input id="eQty" type="number" inputmode="decimal" min="0" step="any" value="1" enterkeyhint="next"></div></div>
+    <div class="full namerow"><div><label for="eName">Food name</label><div class="combo"><input id="eName" type="text" maxlength="80" placeholder="e.g. Greek yogurt" enterkeyhint="next" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" name="food-lookup"><button type="button" class="combo-btn" id="eMenuBtn" aria-label="Show foods you have logged before" aria-haspopup="menu" aria-expanded="false" aria-controls="eMenu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button><div class="menu" id="eMenu" role="menu" hidden></div></div></div><div><label for="eQty">Quantity</label><input id="eQty" type="number" inputmode="decimal" min="0" step="any" value="1" enterkeyhint="next"></div></div>
     <p class="hint full" id="eHint">Enter values for one item. They’re multiplied by the quantity.</p>
     <div><label for="eCal">Calories</label><div class="unit"><input id="eCal" type="number" inputmode="numeric" min="0" step="any" placeholder="0" enterkeyhint="next"><b>cal</b></div></div>
     <div><label for="ePro">Protein</label><div class="unit"><input id="ePro" type="number" inputmode="decimal" min="0" step="any" placeholder="0" enterkeyhint="done"><b>g</b></div></div>
@@ -511,12 +511,14 @@ function readForm(F) {
   return { name, qty: q, cal: r1(c * q), pro: r1(pr * q), extra, unit: { cal: r1(c), pro: r1(pr), ...unit } };
 }
 // Foods you have logged before, kept per item so a pick fills the form; Reset day does not clear them
-const remember = d => { const k = d.name.toLowerCase(); S.hist = [{ k, name: d.name, ...d.unit, t: Date.now() }, ...S.hist.filter(h => h.k !== k)].slice(0, MAXH); };
+// g is a barcode the databases didn't know. It is kept with the food so scanning that package works next time.
+const remember = (d, g) => { const k = d.name.toLowerCase(), old = S.hist.find(h => h.k === k), gs = g || (old && old.g); S.hist = [{ k, name: d.name, ...d.unit, t: Date.now(), ...(gs ? { g: gs } : {}) }, ...S.hist.filter(h => h.k !== k)].slice(0, MAXH); };
 const buildItem = (d, id, t) => ({ id, name: d.name, cal: d.cal, pro: d.pro, ...d.extra, ...(d.qty !== 1 ? { qty: d.qty } : {}), t });
 
 // Log a food
 const addF = mkForm('f', 'fErr', 'moreN'), dlg = $('dlg');
-const resetForm = () => { $('add').reset(); clearErr(addF); addF.more.open = true; setTab('log'); };
+let pendingCode = '';
+const resetForm = () => { pendingCode = ''; $('add').reset(); clearErr(addF); addF.more.open = true; setTab('log'); };
 dlg.addEventListener('close', resetForm);
 $('dlgClose').addEventListener('click', () => { closeD(dlg); resetForm(); });
 $('fab').addEventListener('click', () => openD(dlg, addF.name));
@@ -525,7 +527,7 @@ function addFood() {
   if (!S.log.length) S.day = dayKey();
   const id = Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
   S.log.push(buildItem(d, id, Date.now()));
-  remember(d);
+  remember(d, pendingCode);
   lastAdded = id;
   save(); render();
   closeD(dlg); resetForm();
@@ -591,13 +593,15 @@ function parseFood(f) {
   return h;
 }
 // Where a food came from, for the dropdown and the note under the name field
-const SRC = { usda: 'USDA', off: 'Open Food Facts', fs: 'fatsecret', est: 'Claude' };
-const fromTxt = src => src === 'off' ? 'Open Food Facts, a community database, so check it against the label' : src === 'fs' ? 'fatsecret' : 'USDA FoodData Central';
+const SRC = { usda: 'USDA', off: 'Open Food Facts', fs: 'fatsecret', est: 'Claude', mine: 'You' };
+const fromTxt = src => src === 'off' ? 'Open Food Facts, a community database, so check it against the label' : src === 'fs' ? 'fatsecret' : src === 'mine' ? 'a food you entered earlier' : 'USDA FoodData Central';
+// Names of databases that didn't answer, so "no match" is never confused with "couldn't look"
+const failedOf = srcs => Object.entries(srcs || {}).filter(([, v]) => v === 'error' || v === 'limit').map(([k]) => SRC[k]).filter(Boolean);
 // The proxy sends foods already scaled to one serving. Check each one before trusting it.
 function cleanFood(f) {
   const n = v => { if (v === '' || v == null) return undefined; v = Number(v); return isFinite(v) && v >= 0 ? v : undefined; };
   const cal = n(f && f.cal); if (cal === undefined || !f.name) return null;
-  const h = { src: SRC[f.src] && f.src !== 'est' ? f.src : 'usda', name: String(f.name).slice(0, 80), cal: Math.round(cal), pro: n(f.pro) ?? 0, brand: String(f.brand || '').slice(0, 60), gtin: String(f.gtin || '').replace(/\D/g, '').replace(/^0+/, ''), note: String(f.note || '1 serving').slice(0, 60), generic: !!f.generic };
+  const h = { src: SRC[f.src] && f.src !== 'est' && f.src !== 'mine' ? f.src : 'usda', name: String(f.name).slice(0, 80), cal: Math.round(cal), pro: n(f.pro) ?? 0, brand: String(f.brand || '').slice(0, 60), gtin: String(f.gtin || '').replace(/\D/g, '').replace(/^0+/, ''), note: String(f.note || '1 serving').slice(0, 60), generic: !!f.generic };
   for (const k of ['carbs', 'fat', 'fiber', 'sugar', 'sodium']) { const v = n(f[k]); if (v !== undefined) h[k] = v; }
   return h;
 }
@@ -610,29 +614,54 @@ async function askProxy(path, q, signal) {
   if (!res.ok) throw new Error('http');
   return { j: await res.json(), legacy };
 }
+const MAXROWS = 15;
 let searchCtl = null;
 async function searchFoods(q) {
   if (searchCtl) searchCtl.abort();
   const ctl = searchCtl = new AbortController();
   if (!FOOD_API) throw new Error('noapi');
-  const { j, legacy } = await askProxy('search?q=', q, ctl.signal);
+  const lq = q.toLowerCase().trim(), words = lq.split(/\s+/), last = words[words.length - 1];
   const seen = new Set(), out = [];
-  for (const f of j.foods || []) {
-    const h = legacy ? parseFood(f) : cleanFood(f); if (!h) continue;
-    const id = h.name + '|' + h.brand + '|' + h.note; if (seen.has(id)) continue;
-    seen.add(id); h.i = out.length; out.push(h);
+  const take = ({ j, legacy }) => {
+    for (const f of j.foods || []) {
+      const h = legacy ? parseFood(f) : cleanFood(f); if (!h) continue;
+      const id = h.src + '|' + h.name + '|' + h.brand + '|' + h.note; if (seen.has(id)) continue;
+      seen.add(id); h.i = out.length; out.push(h);
+    }
+  };
+  const first = await askProxy('search?q=', q, ctl.signal);
+  let failed = failedOf(first.j.sources);
+  take(first);
+  // Nothing has every word you typed ("cotton candy grapes"): also look up the last word, which is usually the food itself.
+  const hay = h => (h.brand + ' ' + h.name).toLowerCase();
+  if (words.length > 1 && last.length > 2 && !out.some(h => words.every(w => hay(h).includes(w)))) {
+    try { take(await askProxy('search?q=', last, ctl.signal)); } catch (e) { if (e && e.name === 'AbortError') throw e; }
   }
   // Databases match the word anywhere ("McFlurry with Oreo"). Put names that start with what was typed first,
-  // and plain foods (apple, chicken breast) ahead of packaged ones that only contain the word.
-  const lq = q.toLowerCase().trim(), words = lq.split(/\s+/);
+  // plain foods (apple, chicken breast) ahead of packaged ones that only contain the word, and the brand you typed first.
+  const brandHit = h => words.some(w => w.length > 2 && h.brand.toLowerCase().includes(w));
   const score = h => {
     const nm = h.name.toLowerCase(), at = nm.indexOf(lq);
-    let sc = nm.startsWith(lq) ? 100 : at > 0 && /[^a-z0-9]/.test(nm[at - 1]) ? 60 : words.every(w => nm.includes(w)) ? 30 : 0;
+    let sc = nm.startsWith(lq) ? 100 : at > 0 && /[^a-z0-9]/.test(nm[at - 1]) ? 60 : words.every(w => hay(h).includes(w)) ? 40 : words.length > 1 && last.length > 2 && nm.includes(last) ? 10 : 0;
     if (nm.startsWith(lq) && (nm.length === lq.length || /[^a-z0-9]/.test(nm[lq.length]))) sc += 20;
     if (h.generic && sc >= 60) sc += 12;
+    if (words.length > 1 && brandHit(h)) sc += 25;
     return sc - Math.max(at, 0) * 0.5 - nm.length * 0.02 - h.i * 0.3;
   };
-  return out.sort((a, b) => score(b) - score(a)).slice(0, 8);
+  const ranked = out.sort((a, b) => score(b) - score(a));
+  // Store brands often share identical numbers (fifteen "Blueberries, 1 cup (140 g)"). Show them as one row that names the brands.
+  const rows = [], bySig = new Map();
+  for (const h of ranked) {
+    const sig = [h.name.toLowerCase(), h.note.toLowerCase(), h.cal, h.pro, h.carbs, h.fat].join('|'), row = bySig.get(sig);
+    if (row) { if (h.brand && !row.brands.includes(h.brand)) row.brands.push(h.brand); continue; }
+    h.brands = h.brand ? [h.brand] : []; bySig.set(sig, h); rows.push(h);
+  }
+  for (const h of rows) {
+    const b = h.brands.slice().sort((x, y) => brandHit({ brand: y }) - brandHit({ brand: x }));
+    h.brandTxt = b.length > 2 ? b[0] + ', ' + b[1] + ' +' + (b.length - 2) + ' more' : b.join(', ');
+  }
+  const list = rows.slice(0, MAXROWS); list.failed = failed;
+  return list;
 }
 
 // When the database can't be reached (for example inside a claude.ai artifact), Claude can estimate one serving
@@ -676,7 +705,7 @@ function setupCombo(F, P) {
       for (const h of sec.list || []) {
         items.push({ h, src: sec.src });
         const sub = sec.src === 'db' || sec.src === 'est'
-          ? (h.brand ? h.brand + ' · ' : '') + fc(h.cal) + ' cal · ' + fg(h.pro) + ' protein · per ' + h.note + (sec.src === 'db' && h.src ? ' · ' + SRC[h.src] : '')
+          ? (h.brandTxt || h.brand ? (h.brandTxt || h.brand) + ' · ' : '') + fc(h.cal) + ' cal · ' + fg(h.pro) + ' protein · per ' + h.note + (sec.src === 'db' && h.src ? ' · ' + SRC[h.src] : '')
           : fc(h.cal) + ' cal · ' + fg(h.pro) + ' protein';
         html += '<button type="button" role="menuitem" data-i="' + (items.length - 1) + '"><span>' + esc(h.name) + '</span><small>' + esc(sub) + '</small></button>';
       }
@@ -687,6 +716,7 @@ function setupCombo(F, P) {
         if (used.has('fs')) bits.push('<a href="https://www.fatsecret.com" target="_blank" rel="noopener">Powered by fatsecret</a>');
         html += '<p class="attr">' + bits.join(' · ') + '</p>';
       }
+      if (sec.failed && sec.failed.length) html += '<p class="attr">' + esc(sec.failed.join(' and ')) + (sec.failed.length > 1 ? ' didn’t respond' : ' didn’t respond') + ', so some foods may be missing. Try again in a moment.</p>';
     }
     menu.innerHTML = html; menu.hidden = false; btn.setAttribute('aria-expanded', 'true');
   };
@@ -704,7 +734,8 @@ function setupCombo(F, P) {
     try {
       const list = await searchFoods(q);
       if (my !== token) return;
-      show([...head, list.length ? { title: 'Food database', list, src: 'db' } : { title: 'Food database', msg: 'No matches. Enter the numbers yourself.' }]);
+      const fl = list.failed || [];
+      show([...head, list.length ? { title: 'Food database', list, src: 'db', failed: fl } : { title: 'Food database', msg: fl.length ? fl.join(' and ') + ' didn’t respond, so this isn’t a real “no match”. Try again in a moment.' : 'No matches. Enter the numbers yourself.' }]);
     } catch (e) {
       if (my !== token || (e && e.name === 'AbortError')) return;
       const canEst = !!(window.claude && window.claude.use);
@@ -776,7 +807,7 @@ function setTab(which, focus) {
   for (const k in tabs) { const on = k === which; tabs[k].setAttribute('aria-selected', String(on)); tabs[k].tabIndex = on ? 0 : -1; }
   $('add').hidden = scan; scanPane.hidden = !scan;
   if (focus) tabs[which].focus();
-  if (scan) startScan(); else stopScan();
+  if (scan) startScan(); else { stopScan(); if (pendingCode) $('fHint').textContent = 'Barcode ' + pendingCode + ' isn’t in the databases. Enter the numbers from the label once and it will be remembered for next time.'; }
 }
 tabs.log.addEventListener('click', () => setTab('log'));
 tabs.scan.addEventListener('click', () => setTab('scan'));
@@ -822,12 +853,15 @@ async function startScan() {
   }, 300);
 }
 async function findByCode(code) {
+  const want = code.replace(/^0+/, '');
+  // A package you entered by hand after a failed scan is remembered here
+  const mine = S.hist.find(h => h.g === want);
+  if (mine) { const h = { src: 'mine', name: mine.name, cal: mine.cal, pro: mine.pro, brand: '', note: '1 serving', gtin: want }; for (const [n] of NUT) if (nonNeg(mine[n])) h[n] = mine[n]; return { h, failed: [] }; }
   if (!FOOD_API) throw new Error('noapi');
   const { j, legacy } = await askProxy('barcode?code=', code);
-  if (!legacy) return cleanFood(j.food);
-  const want = code.replace(/^0+/, '');
-  for (const f of j.foods || []) { const h = parseFood(f); if (h && h.gtin && h.gtin === want) return h; }
-  return null;
+  if (!legacy) return { h: cleanFood(j.food), failed: failedOf(j.sources) };
+  for (const f of j.foods || []) { const h = parseFood(f); if (h && h.gtin && h.gtin === want) return { h, failed: [] }; }
+  return { h: null, failed: [] };
 }
 async function onCode(raw) {
   const code = String(raw).replace(/\D/g, '');
@@ -835,9 +869,14 @@ async function onCode(raw) {
   lastCode = code; lastAt = Date.now(); codeIn.value = code;
   const gen = scanGen; say('Looking up ' + code + '…');
   try {
-    const h = await findByCode(code);
+    const { h, failed } = await findByCode(code);
     if (gen !== scanGen && scanStream) return;
-    if (!h) { say('No product found for ' + code + '. Scan again, or switch to Log food and enter it yourself.', true); lastAt = Date.now(); return; }
+    if (!h) {
+      if (failed.length) say(failed.join(' and ') + ' didn’t respond, so I couldn’t check ' + code + '. Try again in a moment.', true);
+      else { pendingCode = code.replace(/^0+/, ''); say('No product found for ' + code + '. Switch to Log food and enter it once from the label. I’ll remember this barcode for next time.', true); }
+      lastAt = Date.now(); return;
+    }
+    pendingCode = '';
     setTab('log');
     clearErr(addF);
     addF.name.value = h.name; addF.cal.value = h.cal; addF.pro.value = h.pro;
