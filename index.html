@@ -979,7 +979,8 @@ async function analysePhoto(hint, signal) {
   if (FOOD_API) {
     const res = await fetch(FOOD_API.replace(/\/$/, '') + '/v2/photo', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ image: await blobB64(photoBlob), mime: 'image/jpeg', hint }), signal });
     if (res.status === 429) throw new Error('limit');
-    if (res.status === 404 || res.status === 501) throw new Error('noproxy');
+    if (res.status === 501) throw new Error('nokey');
+    if (res.status === 404 || res.status === 405) throw new Error('oldproxy');
     if (!res.ok) throw new Error('http');
     return cleanPhoto(await res.json());
   }
@@ -1007,7 +1008,7 @@ async function estimatePhoto() {
   } catch (e) {
     if (ctl.signal.aborted || (e && e.name === 'AbortError')) return;
     const c = e && (e.message || e.code);
-    pMsg(c === 'noapi' ? 'Photo estimates aren’t available in this copy of the app.' : c === 'noproxy' ? 'The food proxy needs the new version, with the photo key added. See the setup steps.' : c === 'limit' || c === 'rate_limited' ? 'Too many photos for now. Try again in a little while.' : c === 'not_granted' ? 'Photo estimates need your OK to ask Claude about the picture.' : 'Couldn’t estimate that photo. Try again, or log the food by hand.', true);
+    pMsg(c === 'noapi' ? 'Photo estimates aren’t available in this copy of the app.' : c === 'nokey' ? 'Your Worker is up to date but has no photo key yet. Add GEMINI_API_KEY, then try again.' : c === 'oldproxy' ? 'Your Worker is the old version. Deploy the new worker.js, then try again.' : c === 'limit' || c === 'rate_limited' ? 'Too many photos for now. Try again in a little while.' : c === 'not_granted' ? 'Photo estimates need your OK to ask Claude about the picture.' : 'Couldn’t estimate that photo. Try again, or log the food by hand.', true);
   } finally { if (photoCtl === ctl) { photoBusy = false; $('pGo').disabled = false; $('pGo').textContent = 'Estimate again'; } }
 }
 $('pGo').addEventListener('click', estimatePhoto);
