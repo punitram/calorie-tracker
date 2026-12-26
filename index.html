@@ -928,24 +928,24 @@ codeIn.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefa
 
 // Photo: a picture of the meal becomes a list of foods with portions in grams. Nutrition comes from the food
 // database when the proxy has one, otherwise from Claude's own estimate. You can change any amount before adding.
-let photoBlob = null, photoUrl = '', photoRows = [], photoNote = '', photoCtl = null, photoBusy = false;
+let photoBlob = null, photoB64 = null, photoUrl = '', photoRows = [], photoNote = '', photoSecs = 0, photoCtl = null, photoBusy = false;
 const pMsg = (t, bad) => { const m = $('pMsg'); m.textContent = t; m.classList.toggle('bad', !!bad); };
 function photoReset() {
   if (photoCtl) photoCtl.abort(); photoCtl = null; photoBusy = false;
-  if (photoUrl) URL.revokeObjectURL(photoUrl); photoUrl = ''; photoBlob = null; photoRows = []; photoNote = '';
+  if (photoUrl) URL.revokeObjectURL(photoUrl); photoUrl = ''; photoBlob = null; photoRows = []; photoNote = ''; photoSecs = 0; photoB64 = null;
   $('pShot').hidden = true; $('pAsk').hidden = true; $('pRes').hidden = true; $('pImg').removeAttribute('src');
   $('pHint').value = ''; $('pGo').disabled = false; $('pGo').textContent = 'Estimate nutrition'; $('pList').textContent = '';
   pMsg('Photograph the meal from above with the whole plate in view.');
 }
-// Shrink the photo before sending it: about 1280 px on the long side is plenty to recognise food
+// Shrink the photo before sending it: about 1024 px on the long side is plenty to recognise food and judge portions, and uploads much faster
 async function shrinkPhoto(file) {
   const url = URL.createObjectURL(file), img = new Image();
   try {
     img.src = url; await img.decode();
-    const sc = Math.min(1, 1280 / Math.max(img.naturalWidth, img.naturalHeight)), cv = document.createElement('canvas');
+    const sc = Math.min(1, 1024 / Math.max(img.naturalWidth, img.naturalHeight)), cv = document.createElement('canvas');
     cv.width = Math.max(1, Math.round(img.naturalWidth * sc)); cv.height = Math.max(1, Math.round(img.naturalHeight * sc));
     cv.getContext('2d').drawImage(img, 0, 0, cv.width, cv.height);
-    return await new Promise((ok, no) => cv.toBlob(b => b ? ok(b) : no(new Error('blob')), 'image/jpeg', 0.82));
+    return await new Promise((ok, no) => cv.toBlob(b => b ? ok(b) : no(new Error('blob')), 'image/jpeg', 0.8));
   } finally { URL.revokeObjectURL(url); }
 }
 async function onPhotoFile(file) {
@@ -953,6 +953,7 @@ async function onPhotoFile(file) {
   photoReset(); pMsg('Preparing the photo…');
   try { photoBlob = await shrinkPhoto(file); }
   catch (e) { pMsg('That photo couldn’t be opened. Try another one.', true); return; }
+  photoB64 = blobB64(photoBlob).catch(() => null); // encode now, while the note is being typed
   photoUrl = URL.createObjectURL(photoBlob); $('pImg').src = photoUrl; $('pShot').hidden = false; $('pAsk').hidden = false;
   pMsg('Add a note if you know something the photo can’t show, like portion size or cooking oil. Then estimate.');
   $('pHint').focus();
@@ -977,7 +978,7 @@ function cleanPhoto(j) {
 // With a food proxy, the proxy sends the photo to Claude and matches the foods in USDA. Without one (inside a claude.ai artifact), the page asks Claude directly.
 async function analysePhoto(hint, signal) {
   if (FOOD_API) {
-    const res = await fetch(FOOD_API.replace(/\/$/, '') + '/v2/photo', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ image: await blobB64(photoBlob), mime: 'image/jpeg', hint }), signal });
+    const res = await fetch(FOOD_API.replace(/\/$/, '') + '/v2/photo', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ image: (await photoB64) || await blobB64(photoBlob), mime: 'image/jpeg', hint }), signal });
     if (res.status === 429) throw new Error('limit');
     if (res.status === 501) throw new Error('nokey');
     if (res.status === 404 || res.status === 405) throw new Error('oldproxy');
@@ -998,18 +999,19 @@ async function estimatePhoto() {
   if (!photoBlob || photoBusy) return;
   photoBusy = true; const ctl = photoCtl = new AbortController();
   $('pGo').disabled = true; $('pGo').textContent = 'Estimating…'; $('pRes').hidden = true; pMsg('Looking at your meal…');
+  const t0 = performance.now(), slow = setTimeout(() => { if (photoBusy && !ctl.signal.aborted) pMsg('Still working. Busy plates take a bit longer…'); }, 7000);
   try {
     const r = await analysePhoto($('pHint').value.trim().slice(0, 200), ctl.signal);
     if (ctl.signal.aborted) return;
     if (!r.isFood || !r.rows.length) { pMsg(r.isFood ? 'I couldn’t pick out any foods. Try a closer, brighter photo, or add a note.' : 'That doesn’t look like food. Try another photo.', true); return; }
-    photoRows = r.rows; photoNote = r.note; drawPhoto();
+    photoRows = r.rows; photoNote = r.note; photoSecs = Math.round((performance.now() - t0) / 100) / 10; drawPhoto();
     pMsg('Check the amounts below, then add them.');
     $('pAdd').focus();
   } catch (e) {
     if (ctl.signal.aborted || (e && e.name === 'AbortError')) return;
     const c = e && (e.message || e.code);
     pMsg(c === 'noapi' ? 'Photo estimates aren’t available in this copy of the app.' : c === 'nokey' ? 'Your Worker is up to date but has no photo key yet. Add GEMINI_API_KEY, then try again.' : c === 'oldproxy' ? 'Your Worker is the old version. Deploy the new worker.js, then try again.' : c === 'limit' || c === 'rate_limited' ? 'Too many photos for now. Try again in a little while.' : c === 'not_granted' ? 'Photo estimates need your OK to ask Claude about the picture.' : 'Couldn’t estimate that photo. Try again, or log the food by hand.', true);
-  } finally { if (photoCtl === ctl) { photoBusy = false; $('pGo').disabled = false; $('pGo').textContent = 'Estimate again'; } }
+  } finally { clearTimeout(slow); if (photoCtl === ctl) { photoBusy = false; $('pGo').disabled = false; $('pGo').textContent = 'Estimate again'; } }
 }
 $('pGo').addEventListener('click', estimatePhoto);
 $('pHint').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); estimatePhoto(); } });
@@ -1024,10 +1026,10 @@ function drawPhoto() {
     li.querySelector('.ptop b').textContent = ex;
     li.querySelector('.prm').setAttribute('aria-label', 'Remove ' + r.name);
     const inp = li.querySelector('input'); inp.value = r.grams; inp.setAttribute('aria-label', 'Grams of ' + r.name);
-    li.querySelector('small').textContent = (r.src === 'usda' ? 'Values from USDA: ' + r.matched : 'Claude’s estimate, not from a database') + (r.conf === 'low' ? ' · not sure about this one' : '');
+    li.querySelector('small').textContent = (r.src === 'usda' ? 'Values from USDA: ' + r.matched : 'AI estimate, not from a database') + (r.conf === 'low' ? ' · not sure about this one' : '');
     ul.appendChild(li);
   });
-  $('pNote').textContent = (photoNote ? photoNote + ' ' : '') + 'Estimated from a photo, so hidden oil, sauces and portion size can be off.';
+  $('pNote').textContent = (photoNote ? photoNote + ' ' : '') + 'Estimated from a photo, so hidden oil, sauces and portion size can be off.' + (photoSecs ? ' Took ' + photoSecs + ' s.' : '');
   $('pRes').hidden = false; refreshPhoto();
 }
 function refreshPhoto() {
